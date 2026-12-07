@@ -1,0 +1,26 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+/backend/vendor/
+/backend/node_modules/
+/frontend/node_modules/
+/mobile/.dart_tool/
+/mobile/build/
+
+# Laravel generated files
+/backend/bootstrap/cache/*.php
+/backend/storage/*.key
+
+# IDE
+.idea/
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
