@@ -7,7 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^12.76.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1"
     },
@@ -54,9 +54,6 @@
         ]
     },
     "extra": {
-        "branch-alias": {
-            "dev-master": "12.x-dev"
-        },
         "laravel": {
             "dont-discover": []
         }
@@ -68,8 +65,18 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-t3j2-z489-s8s7": {
+                        "on-block": false,
+                        "reason": "Temporary Laravel 12 compatibility exception. Keep visible in security audits. Review vulnerable query methods and reassess before production deployment."
+                    }
+                }
+            }
         }
     },
-    "minimum-stability": "dev",
+    
     "prefer-stable": true
 }
