@@ -16,7 +16,6 @@ class Project extends Model
 
     protected $fillable = [
         'company_id',
-        'project_id',
         'created_by',
         'name',
         'code',
