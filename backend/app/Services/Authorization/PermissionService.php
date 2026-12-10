@@ -77,20 +77,20 @@ class PermissionService
             // Check project-specific roles.
             ->whereHas('roles', function ($roleQuery) use ($permission, $company) {
 
-    $roleQuery
-        ->where('roles.scope', 'company')
-        ->whereNull('roles.project_id')
-        ->where('roles.company_id', $company->id)
-        ->where('roles.is_active', true)
-        ->whereHas('permissions', function ($permissionQuery) use ($permission) {
+                $roleQuery
+                    ->where('roles.scope', 'company')
+                    ->whereNull('roles.project_id')
+                    ->where('roles.company_id', $company->id)
+                    ->where('roles.is_active', true)
+                    ->whereHas('permissions', function ($permissionQuery) use ($permission) {
 
-            $permissionQuery
-                ->where('permissions.slug', $permission)
-                ->where('permissions.is_active', true);
+                        $permissionQuery
+                            ->where('permissions.slug', $permission)
+                            ->where('permissions.is_active', true);
 
-        });
+                    });
 
-})
+            })
             ->exists();
     }
 }
