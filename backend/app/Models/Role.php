@@ -54,4 +54,9 @@ class Role extends Model
             ->withPivot('company_id')
             ->withTimestamps();
     }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
 }
