@@ -16,6 +16,15 @@ return new class extends Migration
             );
         });
 
+        // Add the composite unique key needed by the membership-user FK.
+        Schema::table('company_memberships', function (Blueprint $table) {
+            $table->unique(
+                ['id', 'user_id'],
+                'company_memberships_id_user_unique'
+            );
+        });
+    
+
         Schema::create('project_memberships', function (Blueprint $table) {
             $table->uuid('id')->primary();
 
