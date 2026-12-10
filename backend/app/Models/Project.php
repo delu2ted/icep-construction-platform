@@ -16,6 +16,7 @@ class Project extends Model
 
     protected $fillable = [
         'company_id',
+        'project_id',
         'created_by',
         'name',
         'code',
@@ -74,7 +75,7 @@ class Project extends Model
     }
 
     public function roles(): HasMany
-{
-    return $this->hasMany(Role::class);
-}
+    {
+        return $this->hasMany(Role::class);
+    }
 }
