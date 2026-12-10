@@ -11,6 +11,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        DB::transaction(function () {
         // Add composite unique keys for tenant-safe foreign keys.
         Schema::table('company_memberships', function (Blueprint $table) {
             $table->unique(
@@ -105,6 +106,8 @@ return new class extends Migration
         Schema::table('company_memberships', function (Blueprint $table) {
             $table->dropColumn('role');
         });
+    });
+
     }
 
     public function down(): void
