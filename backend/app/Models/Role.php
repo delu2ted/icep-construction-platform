@@ -42,4 +42,16 @@ class Role extends Model
             'role_permissions'
         )->withTimestamps();
     }
+
+    public function companyMemberships(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            CompanyMembership::class,
+            'company_membership_roles',
+            'role_id',
+            'company_membership_id'
+        )
+            ->withPivot('company_id')
+            ->withTimestamps();
+    }
 }
