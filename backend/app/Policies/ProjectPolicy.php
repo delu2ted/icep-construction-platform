@@ -36,15 +36,9 @@ class ProjectPolicy
      * Determine whether the user can create projects.
      */
     public function create(User $user): bool
-    {
-        return $this->permissionService->userCanInCompany(
-            $user,
-            // Company must be supplied by the calling application.
-            // This method is intentionally not implemented yet.
-            new \App\Models\Company(),
-            'projects.create'
-        );
-    }
+{
+    return false;
+}
 
     /**
      * Determine whether the user can update a project.
