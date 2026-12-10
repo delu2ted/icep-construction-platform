@@ -6,20 +6,26 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('role_permissions', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
+            $table->uuid('id')->primary();
+
+            $table->foreignUuid('role_id')
+                ->constrained('roles')
+                ->cascadeOnDelete();
+
+            $table->foreignUuid('permission_id')
+                ->constrained('permissions')
+                ->cascadeOnDelete();
+
+            $table->timestampsTz();
+
+            $table->unique(['role_id', 'permission_id']);
+            $table->index('permission_id');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('role_permissions');
