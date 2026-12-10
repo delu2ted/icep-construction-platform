@@ -345,7 +345,7 @@ class ContextTest extends TestCase
         $user = User::factory()->create();
         $owner = User::factory()->create();
 
-        $company = $this->createCompany($owner);
+        $company = $this->createCompany($owner, 'Company B');
 
         Sanctum::actingAs($user);
 
