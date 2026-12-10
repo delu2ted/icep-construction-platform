@@ -360,9 +360,12 @@ class ContextTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $company = $this->createCompany($user, [
-            'status' => 'inactive',
-        ]);
+        $company = $this->createCompany(
+            $user, 
+            'Inactive Company', 
+            'inactive');
+            
+        );
 
         $this->createCompanyMembership($user, $company);
 
