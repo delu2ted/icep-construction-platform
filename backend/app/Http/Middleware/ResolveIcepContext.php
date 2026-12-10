@@ -61,9 +61,9 @@ class ResolveIcepContext
 
         // Resolve and validate project context.
         if ($projectId) {
-            $project = Project::query()
-                ->where('company_id', $company->id)
-                ->find($projectId);
+            if (! Str::isUuid($projectId)) {
+                abort(404, 'Project not found in the selected company.');
+            }
 
             if (!$project) {
                 abort(404, 'Project not found in the selected company.');
