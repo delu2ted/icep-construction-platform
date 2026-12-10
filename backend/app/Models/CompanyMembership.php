@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class CompanyMembership extends Model
 {
@@ -14,7 +15,6 @@ class CompanyMembership extends Model
         'company_id',
         'user_id',
         'membership_status',
-        'role',
         'invited_by',
         'invited_at',
         'joined_at',
@@ -41,5 +41,17 @@ class CompanyMembership extends Model
     public function inviter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Role::class,
+            'company_membership_roles',
+            'company_membership_id',
+            'role_id'
+        )
+            ->withPivot('company_id')
+            ->withTimestamps();
     }
 }
