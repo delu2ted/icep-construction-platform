@@ -48,4 +48,29 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+ * Get all company memberships for this user.
+ */
+    public function companyMemberships(): HasMany
+    {
+        return $this->hasMany(CompanyMembership::class);
+    }
+
+    /**
+     * Get all companies associated with this user.
+     */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'company_memberships')
+            ->withPivot([
+                'id',
+                'membership_status',
+                'role',
+                'invited_by',
+                'invited_at',
+                'joined_at',
+            ])
+            ->withTimestamps();
+    }
 }
