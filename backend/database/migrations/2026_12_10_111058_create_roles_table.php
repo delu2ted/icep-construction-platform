@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -21,20 +22,36 @@ return new class extends Migration
             $table->text('description')->nullable();
 
             $table->string('scope', 20);
-
-            $table->check("scope IN ('system', 'company', 'project')");
             $table->boolean('is_system')->default(false);
             $table->boolean('is_active')->default(true);
 
             $table->timestampsTz();
 
             $table->unique(['company_id', 'slug']);
-
-            $table->unique('slug')
-                ->whereNull('company_id');
-
             $table->index(['scope', 'is_active']);
         });
+
+        DB::statement("
+            CREATE UNIQUE INDEX roles_system_slug_unique
+            ON roles (slug)
+            WHERE company_id IS NULL
+        ");
+
+        DB::statement("
+            ALTER TABLE roles
+            ADD CONSTRAINT roles_scope_check
+            CHECK (scope IN ('system', 'company', 'project'))
+        ");
+
+        DB::statement("
+            ALTER TABLE roles
+            ADD CONSTRAINT roles_company_scope_check
+            CHECK (
+                (scope = 'system' AND company_id IS NULL AND is_system = TRUE)
+                OR
+                (scope IN ('company', 'project') AND company_id IS NOT NULL AND is_system = FALSE)
+            )
+        ");
     }
 
     public function down(): void
