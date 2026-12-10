@@ -23,6 +23,9 @@ Route::prefix('v1')->group(function () {
 
             Route::post('/logout', [AuthController::class, 'logout'])
                 ->name('api.v1.auth.logout');
+
+            Route::get('/companies', [CompanyController::class, 'index'])
+                ->name('api.v1.companies.index');
         });
     });
 
