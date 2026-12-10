@@ -72,4 +72,11 @@ class User extends Authenticatable
             ->wherePivot('membership_status', 'active')
             ->withTimestamps();
     }
+
+    public function createdProjects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'created_by');
+    }
+
+    
 }
