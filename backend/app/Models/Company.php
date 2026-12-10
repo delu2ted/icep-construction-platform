@@ -34,4 +34,22 @@ class Company extends Model
     }
 
     // Company memberships will be added here.
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(CompanyMembership::class);
+    }
+
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'company_memberships')
+            ->withPivot([
+                'id',
+                'membership_status',
+                'role',
+                'invited_by',
+                'invited_at',
+                'joined_at',
+            ])
+            ->withTimestamps();
+    }
 }
