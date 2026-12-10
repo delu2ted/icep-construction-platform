@@ -9,7 +9,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Add project_id to roles.
+        /*
+         * 1. Extend roles to support project-specific roles.
+         */
         Schema::table('roles', function (Blueprint $table) {
             $table->uuid('project_id')->nullable();
 
@@ -19,7 +21,6 @@ return new class extends Migration
             );
         });
 
-        // Ensure project and company match.
         DB::statement("
             ALTER TABLE roles
             ADD CONSTRAINT roles_project_company_fk
@@ -28,7 +29,9 @@ return new class extends Migration
             ON DELETE CASCADE
         ");
 
-        // Replace the existing scope constraint.
+        /*
+         * 2. Update role scope rules.
+         */
         DB::statement("
             ALTER TABLE roles
             DROP CONSTRAINT roles_company_scope_check
@@ -38,24 +41,52 @@ return new class extends Migration
             ALTER TABLE roles
             ADD CONSTRAINT roles_company_scope_check
             CHECK (
-                (scope = 'system'
+                (
+                    scope = 'system'
                     AND company_id IS NULL
                     AND project_id IS NULL
-                    AND is_system = TRUE)
+                    AND is_system = TRUE
+                )
                 OR
-                (scope = 'company'
+                (
+                    scope = 'company'
                     AND company_id IS NOT NULL
                     AND project_id IS NULL
-                    AND is_system = FALSE)
+                    AND is_system = FALSE
+                )
                 OR
-                (scope = 'project'
+                (
+                    scope = 'project'
                     AND company_id IS NOT NULL
                     AND project_id IS NOT NULL
-                    AND is_system = FALSE)
+                    AND is_system = FALSE
+                )
             )
         ");
 
-        // Project membership composite key.
+        /*
+         * 3. Update role slug uniqueness.
+         */
+        DB::statement("
+            ALTER TABLE roles
+            DROP CONSTRAINT roles_company_id_slug_unique
+        ");
+
+        DB::statement("
+            CREATE UNIQUE INDEX roles_company_slug_unique
+            ON roles (company_id, slug)
+            WHERE scope = 'company'
+        ");
+
+        DB::statement("
+            CREATE UNIQUE INDEX roles_project_slug_unique
+            ON roles (project_id, slug)
+            WHERE scope = 'project'
+        ");
+
+        /*
+         * 4. Add composite key to project memberships.
+         */
         Schema::table('project_memberships', function (Blueprint $table) {
             $table->unique(
                 ['id', 'project_id', 'company_id'],
@@ -63,7 +94,9 @@ return new class extends Migration
             );
         });
 
-        // Create the role assignment pivot.
+        /*
+         * 5. Create project membership role assignments.
+         */
         Schema::create('project_membership_roles', function (Blueprint $table) {
             $table->uuid('project_membership_id');
             $table->uuid('role_id');
@@ -77,6 +110,7 @@ return new class extends Migration
                 'project_membership_roles_primary'
             );
 
+            // Membership must belong to the specified project and company.
             $table->foreign(
                 ['project_membership_id', 'project_id', 'company_id'],
                 'pmr_membership_project_company_fk'
@@ -84,6 +118,7 @@ return new class extends Migration
                 ->on('project_memberships')
                 ->cascadeOnDelete();
 
+            // Role must belong to exactly the same project and company.
             $table->foreign(
                 ['role_id', 'project_id', 'company_id'],
                 'pmr_role_project_company_fk'
@@ -106,6 +141,14 @@ return new class extends Migration
         });
 
         DB::statement("
+            DROP INDEX IF EXISTS roles_company_slug_unique
+        ");
+
+        DB::statement("
+            DROP INDEX IF EXISTS roles_project_slug_unique
+        ");
+
+        DB::statement("
             ALTER TABLE roles
             DROP CONSTRAINT roles_company_scope_check
         ");
@@ -124,12 +167,24 @@ return new class extends Migration
             ALTER TABLE roles
             ADD CONSTRAINT roles_company_scope_check
             CHECK (
-                (scope = 'system' AND company_id IS NULL AND is_system = TRUE)
+                (
+                    scope = 'system'
+                    AND company_id IS NULL
+                    AND is_system = TRUE
+                )
                 OR
-                (scope IN ('company', 'project')
+                (
+                    scope IN ('company', 'project')
                     AND company_id IS NOT NULL
-                    AND is_system = FALSE)
+                    AND is_system = FALSE
+                )
             )
+        ");
+
+        DB::statement("
+            ALTER TABLE roles
+            ADD CONSTRAINT roles_company_id_slug_unique
+            UNIQUE (company_id, slug)
         ");
     }
 };
