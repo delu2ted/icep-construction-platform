@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureCompanyMembership;
+use App\Http\Middleware\EnsureProjectMembership;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias([
+            'company.member' => EnsureCompanyMembership::class,
+            'project.member' => EnsureProjectMembership::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
