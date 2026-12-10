@@ -72,5 +72,9 @@ class Project extends Model
             ])
             ->withTimestamps();
     }
-    
+
+    public function roles(): HasMany
+{
+    return $this->hasMany(Role::class);
+}
 }

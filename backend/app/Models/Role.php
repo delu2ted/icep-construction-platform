@@ -59,4 +59,19 @@ class Role extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+    public function projectMemberships(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            ProjectMembership::class,
+            'project_membership_roles',
+            'role_id',
+            'project_membership_id'
+        )
+            ->withPivot([
+                'project_id',
+                'company_id',
+            ])
+            ->withTimestamps();
+    }
 }
