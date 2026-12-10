@@ -9,8 +9,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('role_permissions', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-
             $table->foreignUuid('role_id')
                 ->constrained('roles')
                 ->cascadeOnDelete();
@@ -21,7 +19,7 @@ return new class extends Migration
 
             $table->timestampsTz();
 
-            $table->unique(['role_id', 'permission_id']);
+            $table->primary(['role_id', 'permission_id']);
             $table->index('permission_id');
         });
     }
