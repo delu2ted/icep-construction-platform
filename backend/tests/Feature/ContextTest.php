@@ -325,7 +325,7 @@ class ContextTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $company = $this->createCompany($user);
+        $company = $this->createCompany($user, 'Company A');
         $this->createCompanyMembership($user, $company);
 
         Sanctum::actingAs($user);
@@ -389,5 +389,5 @@ class ContextTest extends TestCase
             ->assertJsonValidationErrors('company_id');
     }
 
-    
+
 }
