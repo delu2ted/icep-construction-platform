@@ -2,13 +2,95 @@
 
 namespace App\Services\Authorization;
 
+use App\Models\Company;
+use App\Models\Project;
+use App\Models\User;
+
 class PermissionService
 {
     /**
-     * Create a new class instance.
+     * Check whether a user has a permission within a company.
      */
-    public function __construct()
-    {
-        //
+    public function userCanInCompany(
+        User $user,
+        Company $company,
+        string $permission
+    ): bool {
+        // Reject inactive or deleted companies.
+        if (!$company->exists || $company->trashed()) {
+            return false;
+        }
+
+        if ($company->status !== 'active') {
+            return false;
+        }
+
+        return $user->companyMemberships()
+            ->where('company_id', $company->id)
+            ->where('membership_status', 'active')
+            ->whereHas('roles', function ($roleQuery) use ($permission) {
+
+                $roleQuery
+                    ->where('scope', 'company')
+                    ->whereNull('project_id')
+                    ->where('is_active', true)
+                    ->whereHas('permissions', function ($permissionQuery) use ($permission) {
+
+                        $permissionQuery
+                            ->where('slug', $permission)
+                            ->where('is_active', true);
+
+                    });
+
+            })
+            ->exists();
+    }
+
+    /**
+     * Check whether a user has a permission within a project.
+     */
+    public function userCanInProject(
+        User $user,
+        Project $project,
+        string $permission
+    ): bool {
+        // Reject deleted projects.
+        if (!$project->exists || $project->trashed()) {
+            return false;
+        }
+
+        return $user->projectMemberships()
+            ->where('project_id', $project->id)
+            ->where('company_id', $project->company_id)
+            ->where('membership_status', 'active')
+
+            // Company membership must also be active.
+            ->whereHas('companyMembership', function ($query) {
+                $query->where('membership_status', 'active');
+            })
+
+            // Company must be active.
+            ->whereHas('company', function ($query) {
+                $query->where('status', 'active');
+            })
+
+            // Check project-specific roles.
+            ->whereHas('roles', function ($roleQuery) use ($project, $permission) {
+
+                $roleQuery
+                    ->where('scope', 'project')
+                    ->where('project_id', $project->id)
+                    ->where('company_id', $project->company_id)
+                    ->where('is_active', true)
+                    ->whereHas('permissions', function ($permissionQuery) use ($permission) {
+
+                        $permissionQuery
+                            ->where('slug', $permission)
+                            ->where('is_active', true);
+
+                    });
+
+            })
+            ->exists();
     }
 }
