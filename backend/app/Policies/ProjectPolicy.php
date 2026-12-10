@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Authorization\PermissionService;
+use App\Models\Company;
 
 class ProjectPolicy
 {
@@ -32,13 +33,19 @@ class ProjectPolicy
         );
     }
 
+
     /**
-     * Determine whether the user can create projects.
+     * Determine whether the user can create a project
+     * within a particular company.
      */
-    public function create(User $user): bool
-{
-    return false;
-}
+    public function create(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'projects.create'
+        );
+    }
 
     /**
      * Determine whether the user can update a project.
