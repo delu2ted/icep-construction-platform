@@ -85,7 +85,7 @@ class CompanyMembershipTest extends TestCase
         $this->assertCount(2, $company->memberships);
     }
 
-    public function test_membership_role_and_status_are_stored_correctly(): void
+    public function test_membership_can_have_multiple_roles(): void
     {
         $user = User::factory()->create();
 
@@ -101,15 +101,31 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $company->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            'role' => 'admin',
             'joined_at' => now(),
+        ]);
+
+        $role = \App\Models\Role::create([
+            'company_id' => $company->id,
+            'name' => 'Administrator',
+            'slug' => 'administrator',
+            'description' => 'Company administrator.',
+            'scope' => 'company',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
+        $membership->roles()->attach($role->id, [
+            'company_id' => $company->id,
         ]);
 
         $this->assertDatabaseHas('company_memberships', [
             'id' => $membership->id,
-            'role' => 'admin',
             'membership_status' => 'active',
         ]);
+
+        $this->assertTrue(
+            $membership->fresh()->roles->contains('id', $role->id)
+        );
     }
 
     public function test_duplicate_company_membership_is_prevented(): void
