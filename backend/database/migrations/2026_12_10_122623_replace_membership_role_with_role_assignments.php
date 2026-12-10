@@ -57,50 +57,50 @@ return new class extends Migration
         });
 
         // Preserve existing membership roles before removing the old column.
-$memberships = DB::table('company_memberships')->get();
+        $memberships = DB::table('company_memberships')->get();
 
-foreach ($memberships as $membership) {
-    $roleName = trim($membership->role ?? 'member');
+        foreach ($memberships as $membership) {
+            $roleName = trim($membership->role ?? 'member');
 
-    if ($roleName === '') {
-        $roleName = 'member';
-    }
+            if ($roleName === '') {
+                $roleName = 'member';
+            }
 
-    $roleSlug = Str::slug($roleName);
+            $roleSlug = Str::slug($roleName);
 
-    $role = DB::table('roles')
-        ->where('company_id', $membership->company_id)
-        ->where('slug', $roleSlug)
-        ->first();
+            $role = DB::table('roles')
+                ->where('company_id', $membership->company_id)
+                ->where('slug', $roleSlug)
+                ->first();
 
-    if (!$role) {
-        $roleId = (string) Str::uuid();
-        $now = now();
+            if (!$role) {
+                $roleId = (string) Str::uuid();
+                $now = now();
 
-        DB::table('roles')->insert([
-            'id' => $roleId,
-            'company_id' => $membership->company_id,
-            'name' => $roleName,
-            'slug' => $roleSlug,
-            'description' => 'Migrated from the previous membership role.',
-            'scope' => 'company',
-            'is_system' => false,
-            'is_active' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-    } else {
-        $roleId = $role->id;
-    }
+                DB::table('roles')->insert([
+                    'id' => $roleId,
+                    'company_id' => $membership->company_id,
+                    'name' => $roleName,
+                    'slug' => $roleSlug,
+                    'description' => 'Migrated from the previous membership role.',
+                    'scope' => 'company',
+                    'is_system' => false,
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            } else {
+                $roleId = $role->id;
+            }
 
-    DB::table('company_membership_roles')->insert([
-        'company_membership_id' => $membership->id,
-        'role_id' => $roleId,
-        'company_id' => $membership->company_id,
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-}
+            DB::table('company_membership_roles')->insert([
+                'company_membership_id' => $membership->id,
+                'role_id' => $roleId,
+                'company_id' => $membership->company_id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
         // Remove the old text-based role column.
         Schema::table('company_memberships', function (Blueprint $table) {
             $table->dropColumn('role');
