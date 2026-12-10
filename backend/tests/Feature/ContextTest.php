@@ -322,70 +322,72 @@ class ContextTest extends TestCase
     }
 
     public function test_user_can_select_an_authorized_company(): void
-{
-    $user = User::factory()->create();
+    {
+        $user = User::factory()->create();
 
-    $company = $this->createCompany($user);
-    $this->createCompanyMembership($user, $company);
+        $company = $this->createCompany($user);
+        $this->createCompanyMembership($user, $company);
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $response = $this->putJson('/api/v1/context/company', [
-        'company_id' => $company->id,
-    ]);
+        $response = $this->putJson('/api/v1/context/company', [
+            'company_id' => $company->id,
+        ]);
 
-    $response->assertOk()
-        ->assertJsonPath('data.company.id', $company->id)
-        ->assertJsonPath('data.company.name', $company->name)
-        ->assertJsonPath('data.project', null);
-}
+        $response->assertOk()
+            ->assertJsonPath('data.company.id', $company->id)
+            ->assertJsonPath('data.company.name', $company->name)
+            ->assertJsonPath('data.project', null);
+    }
 
-public function test_user_cannot_select_a_company_without_membership(): void
-{
-    $user = User::factory()->create();
-    $owner = User::factory()->create();
+    public function test_user_cannot_select_a_company_without_membership(): void
+    {
+        $user = User::factory()->create();
+        $owner = User::factory()->create();
 
-    $company = $this->createCompany($owner);
+        $company = $this->createCompany($owner);
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $response = $this->putJson('/api/v1/context/company', [
-        'company_id' => $company->id,
-    ]);
+        $response = $this->putJson('/api/v1/context/company', [
+            'company_id' => $company->id,
+        ]);
 
-    $response->assertForbidden();
-}
+        $response->assertForbidden();
+    }
 
-public function test_user_cannot_select_an_inactive_company(): void
-{
-    $user = User::factory()->create();
+    public function test_user_cannot_select_an_inactive_company(): void
+    {
+        $user = User::factory()->create();
 
-    $company = $this->createCompany($user, [
-        'status' => 'inactive',
-    ]);
+        $company = $this->createCompany($user, [
+            'status' => 'inactive',
+        ]);
 
-    $this->createCompanyMembership($user, $company);
+        $this->createCompanyMembership($user, $company);
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $response = $this->putJson('/api/v1/context/company', [
-        'company_id' => $company->id,
-    ]);
+        $response = $this->putJson('/api/v1/context/company', [
+            'company_id' => $company->id,
+        ]);
 
-    $response->assertForbidden();
-}
+        $response->assertForbidden();
+    }
 
-public function test_company_selection_requires_a_valid_uuid(): void
-{
-    $user = User::factory()->create();
+    public function test_company_selection_requires_a_valid_uuid(): void
+    {
+        $user = User::factory()->create();
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $response = $this->putJson('/api/v1/context/company', [
-        'company_id' => 'invalid-company-id',
-    ]);
+        $response = $this->putJson('/api/v1/context/company', [
+            'company_id' => 'invalid-company-id',
+        ]);
 
-    $response->assertUnprocessable()
-        ->assertJsonValidationErrors('company_id');
-}
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('company_id');
+    }
+
+    
 }
