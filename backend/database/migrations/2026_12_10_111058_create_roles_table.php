@@ -27,6 +27,10 @@ return new class extends Migration
             $table->timestampsTz();
 
             $table->unique(['company_id', 'slug']);
+
+            $table->unique('slug')
+                ->whereNull('company_id');
+                
             $table->index(['scope', 'is_active']);
         });
     }
