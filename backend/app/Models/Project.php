@@ -49,4 +49,28 @@ class Project extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(ProjectMembership::class);
+    }
+
+    public function users()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'project_memberships'
+        )
+            ->withPivot([
+                'id',
+                'company_id',
+                'company_membership_id',
+                'membership_status',
+                'invited_by',
+                'invited_at',
+                'joined_at',
+            ])
+            ->withTimestamps();
+    }
+    
 }
