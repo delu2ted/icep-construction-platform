@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\CompanyMembership;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,7 +38,6 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $companyA->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            
             'joined_at' => now(),
         ]);
 
@@ -44,7 +45,6 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $companyB->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            
             'joined_at' => now(),
         ]);
 
@@ -69,7 +69,6 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $company->id,
             'user_id' => $owner->id,
             'membership_status' => 'active',
-            
             'joined_at' => now(),
         ]);
 
@@ -77,7 +76,6 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $company->id,
             'user_id' => $member->id,
             'membership_status' => 'active',
-            
             'joined_at' => now(),
         ]);
 
@@ -104,7 +102,7 @@ class CompanyMembershipTest extends TestCase
             'joined_at' => now(),
         ]);
 
-        $role = \App\Models\Role::create([
+        $administrator = Role::create([
             'company_id' => $company->id,
             'name' => 'Administrator',
             'slug' => 'administrator',
@@ -114,18 +112,103 @@ class CompanyMembershipTest extends TestCase
             'is_active' => true,
         ]);
 
+        $projectManager = Role::create([
+            'company_id' => $company->id,
+            'name' => 'Project Manager',
+            'slug' => 'project-manager',
+            'description' => 'Manages company projects.',
+            'scope' => 'company',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
+        $membership->roles()->attach([
+            $administrator->id => ['company_id' => $company->id],
+            $projectManager->id => ['company_id' => $company->id],
+        ]);
+
+        $this->assertCount(2, $membership->fresh()->roles);
+    }
+
+    public function test_duplicate_role_assignment_is_prevented(): void
+    {
+        $user = User::factory()->create();
+
+        $company = Company::create([
+            'name' => 'Duplicate Role Company',
+            'slug' => 'duplicate-role-company',
+            'country_code' => 'RW',
+            'default_currency' => 'RWF',
+            'created_by' => $user->id,
+        ]);
+
+        $membership = CompanyMembership::create([
+            'company_id' => $company->id,
+            'user_id' => $user->id,
+            'membership_status' => 'active',
+        ]);
+
+        $role = Role::create([
+            'company_id' => $company->id,
+            'name' => 'Administrator',
+            'slug' => 'administrator',
+            'scope' => 'company',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
         $membership->roles()->attach($role->id, [
             'company_id' => $company->id,
         ]);
 
-        $this->assertDatabaseHas('company_memberships', [
-            'id' => $membership->id,
+        $this->expectException(QueryException::class);
+
+        $membership->roles()->attach($role->id, [
+            'company_id' => $company->id,
+        ]);
+    }
+
+    public function test_role_from_another_company_cannot_be_assigned(): void
+    {
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+
+        $companyA = Company::create([
+            'name' => 'Company A',
+            'slug' => 'company-a',
+            'country_code' => 'RW',
+            'default_currency' => 'RWF',
+            'created_by' => $userA->id,
+        ]);
+
+        $companyB = Company::create([
+            'name' => 'Company B',
+            'slug' => 'company-b',
+            'country_code' => 'UG',
+            'default_currency' => 'UGX',
+            'created_by' => $userB->id,
+        ]);
+
+        $membershipA = CompanyMembership::create([
+            'company_id' => $companyA->id,
+            'user_id' => $userA->id,
             'membership_status' => 'active',
         ]);
 
-        $this->assertTrue(
-            $membership->fresh()->roles->contains('id', $role->id)
-        );
+        $roleB = Role::create([
+            'company_id' => $companyB->id,
+            'name' => 'Company B Administrator',
+            'slug' => 'company-b-administrator',
+            'scope' => 'company',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        $membershipA->roles()->attach($roleB->id, [
+            'company_id' => $companyA->id,
+        ]);
     }
 
     public function test_duplicate_company_membership_is_prevented(): void
@@ -144,17 +227,15 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $company->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            
             'joined_at' => now(),
         ]);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         CompanyMembership::create([
             'company_id' => $company->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            
         ]);
     }
 }
