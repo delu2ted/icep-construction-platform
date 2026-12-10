@@ -39,7 +39,7 @@ class DevelopmentSeeder extends Seeder
         );
 
         // 3. Create or retrieve company membership
-        CompanyMembership::updateOrCreate(
+        $membership = CompanyMembership::updateOrCreate(
             [
                 'company_id' => $company->id,
                 'user_id' => $user->id,
@@ -79,6 +79,13 @@ class DevelopmentSeeder extends Seeder
         // 6. Assign permission to role
         $role->permissions()->syncWithoutDetaching([
             $permission->id,
+        ]);
+
+        // 7. Assign role to company membership
+        $membership->roles()->syncWithoutDetaching([
+            $role->id => [
+                'company_id' => $company->id,
+            ],
         ]);
     }
 }
