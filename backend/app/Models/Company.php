@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Company extends Model
 {
@@ -34,7 +34,6 @@ class Company extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    // Company memberships
     public function memberships(): HasMany
     {
         return $this->hasMany(CompanyMembership::class);
@@ -46,7 +45,6 @@ class Company extends Model
             ->withPivot([
                 'id',
                 'membership_status',
-                'role',
                 'invited_by',
                 'invited_at',
                 'joined_at',
@@ -58,6 +56,4 @@ class Company extends Model
     {
         return $this->hasMany(Role::class);
     }
-
-    
 }
