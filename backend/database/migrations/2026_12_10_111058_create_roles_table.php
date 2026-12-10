@@ -21,6 +21,8 @@ return new class extends Migration
             $table->text('description')->nullable();
 
             $table->string('scope', 20);
+
+            $table->check("scope IN ('system', 'company', 'project')");
             $table->boolean('is_system')->default(false);
             $table->boolean('is_active')->default(true);
 
@@ -30,7 +32,7 @@ return new class extends Migration
 
             $table->unique('slug')
                 ->whereNull('company_id');
-                
+
             $table->index(['scope', 'is_active']);
         });
     }
