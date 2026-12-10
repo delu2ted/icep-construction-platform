@@ -65,6 +65,10 @@ class ResolveIcepContext
                 abort(404, 'Project not found in the selected company.');
             }
 
+            $project = Project::query()
+                ->where('company_id', $company->id)
+                ->find($projectId);
+
             if (!$project) {
                 abort(404, 'Project not found in the selected company.');
             }
