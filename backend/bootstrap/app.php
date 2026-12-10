@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'company.member' => EnsureCompanyMembership::class,
             'project.member' => EnsureProjectMembership::class,
+            'icep.context' => ResolveIcepContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
