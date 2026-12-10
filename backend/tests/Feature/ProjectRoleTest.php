@@ -49,12 +49,16 @@ class ProjectRoleTest extends TestCase
         Project $project,
         User $user
     ): ProjectMembership {
-        $companyMembership = CompanyMembership::create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'membership_status' => 'active',
-            'joined_at' => now(),
-        ]);
+        $companyMembership = CompanyMembership::firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'membership_status' => 'active',
+                'joined_at' => now(),
+            ]
+        );
 
         return ProjectMembership::create([
             'project_id' => $project->id,
