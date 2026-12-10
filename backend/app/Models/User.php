@@ -73,4 +73,12 @@ class User extends Authenticatable
             ])
             ->withTimestamps();
     }
+
+    public function activeCompanyMemberships(): HasMany
+    {
+        return $this->hasMany(CompanyMembership::class)
+            ->where('membership_status', 'active');
+    }
+
+    
 }
