@@ -28,6 +28,10 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/companies', [CompanyController::class, 'index'])
                 ->name('api.v1.companies.index');
+
+            Route::get('/companies/{company}/projects', [ProjectController::class, 'index'])
+    ->middleware('company.member')
+    ->name('api.v1.companies.projects.index');
         });
     });
 
