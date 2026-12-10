@@ -28,17 +28,19 @@ class PermissionService
         return $user->companyMemberships()
             ->where('company_id', $company->id)
             ->where('membership_status', 'active')
-            ->whereHas('roles', function ($roleQuery) use ($permission) {
+            
+            ->whereHas('roles', function ($roleQuery) use ($permission, $company) {
 
                 $roleQuery
-                    ->where('scope', 'company')
-                    ->whereNull('project_id')
-                    ->where('is_active', true)
+                    ->where('roles.scope', 'company')
+                    ->whereNull('roles.project_id')
+                    ->where('roles.company_id', $company->id)
+                    ->where('roles.is_active', true)
                     ->whereHas('permissions', function ($permissionQuery) use ($permission) {
 
                         $permissionQuery
-                            ->where('slug', $permission)
-                            ->where('is_active', true);
+                            ->where('permissions.slug', $permission)
+                            ->where('permissions.is_active', true);
 
                     });
 
