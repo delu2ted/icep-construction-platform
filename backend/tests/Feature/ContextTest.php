@@ -364,10 +364,8 @@ class ContextTest extends TestCase
             $user, 
             'Inactive Company', 
             'inactive');
-            
-        
 
-        $this->createCompanyMembership($user, $company);
+        $this->createCompanyMembership($company, $user);
 
         Sanctum::actingAs($user);
 
