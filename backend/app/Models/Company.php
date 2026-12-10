@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Company extends Model
 {
@@ -33,7 +34,7 @@ class Company extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    // Company memberships will be added here.
+    // Company memberships
     public function memberships(): HasMany
     {
         return $this->hasMany(CompanyMembership::class);
