@@ -74,13 +74,6 @@ return new class extends Migration
             $table->index('user_id');
         });
 
-        // Add the composite unique key needed by the membership-user FK.
-        Schema::table('company_memberships', function (Blueprint $table) {
-            $table->unique(
-                ['id', 'user_id'],
-                'company_memberships_id_user_unique'
-            );
-        });
     }
 
     public function down(): void
