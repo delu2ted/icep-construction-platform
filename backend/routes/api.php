@@ -39,10 +39,8 @@ Route::prefix('v1')->group(function () {
             ->name('api.v1.companies.projects.index');
 
         // Context
-        Route::get('/context', [ContextController::class, 'show'])
-            ->middleware('icep.context')
-            ->name('api.v1.context.show');
-
+        Route::put('/context/company', [ContextController::class, 'selectCompany'])
+            ->name('api.v1.context.company.select');
         
     });
 
