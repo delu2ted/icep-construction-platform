@@ -365,7 +365,7 @@ class ContextTest extends TestCase
             'Inactive Company', 
             'inactive');
             
-        );
+        
 
         $this->createCompanyMembership($user, $company);
 
