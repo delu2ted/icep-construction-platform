@@ -77,7 +77,7 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $company->id,
             'user_id' => $member->id,
             'membership_status' => 'active',
-            'role' => 'member',
+            
             'joined_at' => now(),
         ]);
 
