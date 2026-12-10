@@ -34,7 +34,11 @@ class ResolveIcepContext
 
         // Resolve and validate company context.
         if ($companyId) {
-            $company = Company::query()->find($companyId);
+    if (! Str::isUuid($companyId)) {
+        abort(404, 'Company not found.');
+    }
+
+    $company = Company::query()->find($companyId);
 
             if (!$company) {
                 abort(404, 'Company not found.');
