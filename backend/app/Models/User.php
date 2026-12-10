@@ -80,5 +80,22 @@ class User extends Authenticatable
             ->where('membership_status', 'active');
     }
 
+    public function activeCompanies(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Company::class,
+            'company_memberships'
+        )
+            ->withPivot([
+                'id',
+                'membership_status',
+                'invited_by',
+                'invited_at',
+                'joined_at',
+            ])
+            ->wherePivot('membership_status', 'active')
+            ->withTimestamps();
+    }
+
     
 }
