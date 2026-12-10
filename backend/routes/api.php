@@ -1,8 +1,28 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\AuthController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::prefix('v1')->group(function () {
+
+    // Public authentication routes
+    Route::prefix('auth')->group(function () {
+        Route::post('/register', [AuthController::class, 'register'])
+            ->middleware('throttle:6,1')
+            ->name('api.v1.auth.register');
+
+        Route::post('/login', [AuthController::class, 'login'])
+            ->middleware('throttle:6,1')
+            ->name('api.v1.auth.login');
+
+        // Protected authentication routes
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::get('/me', [AuthController::class, 'me'])
+                ->name('api.v1.auth.me');
+
+            Route::post('/logout', [AuthController::class, 'logout'])
+                ->name('api.v1.auth.logout');
+        });
+    });
+
+});
