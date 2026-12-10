@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Company;
+use App\Models\User;
+use App\Services\Authorization\PermissionService;
+
+class CompanyPolicy
+{
+    public function __construct(
+        protected PermissionService $permissionService
+    ) {}
+
+    /**
+     * Determine whether the user can view companies.
+     */
+    public function viewAny(User $user): bool
+    {
+        return true;
+    }
+
+    /**
+     * Determine whether the user can view a company.
+     */
+    public function view(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.view'
+        );
+    }
+
+    /**
+     * Determine whether the user can create companies.
+     */
+    public function create(User $user): bool
+    {
+        // Company creation is handled separately.
+        return true;
+    }
+
+    /**
+     * Determine whether the user can update a company.
+     */
+    public function update(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.update'
+        );
+    }
+
+    /**
+     * Determine whether the user can delete a company.
+     */
+    public function delete(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.delete'
+        );
+    }
+
+    /**
+     * Determine whether the user can restore a company.
+     */
+    public function restore(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.restore'
+        );
+    }
+
+    /**
+     * Determine whether the user can permanently delete a company.
+     */
+    public function forceDelete(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.force-delete'
+        );
+    }
+}
