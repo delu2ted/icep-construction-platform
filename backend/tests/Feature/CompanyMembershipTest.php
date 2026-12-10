@@ -36,7 +36,7 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $companyA->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            'role' => 'owner',
+            
             'joined_at' => now(),
         ]);
 
@@ -44,7 +44,7 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $companyB->id,
             'user_id' => $user->id,
             'membership_status' => 'active',
-            'role' => 'member',
+            
             'joined_at' => now(),
         ]);
 
@@ -69,7 +69,7 @@ class CompanyMembershipTest extends TestCase
             'company_id' => $company->id,
             'user_id' => $owner->id,
             'membership_status' => 'active',
-            'role' => 'owner',
+            
             'joined_at' => now(),
         ]);
 
