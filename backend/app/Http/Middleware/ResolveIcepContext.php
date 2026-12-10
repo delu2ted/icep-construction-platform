@@ -9,6 +9,7 @@ use App\Models\ProjectMembership;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Support\Str;
 
 class ResolveIcepContext
 {
