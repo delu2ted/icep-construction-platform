@@ -79,9 +79,9 @@ class User extends Authenticatable
     }
 
     public function projectMemberships(): HasMany
-{
-    return $this->hasMany(ProjectMembership::class);
-}
+    {
+        return $this->hasMany(ProjectMembership::class);
+    }
 
     public function projects(): BelongsToMany
     {
@@ -100,4 +100,6 @@ class User extends Authenticatable
             ])
             ->withTimestamps();
     }
+
+    
 }
