@@ -429,8 +429,31 @@ class ContextTest extends TestCase
             $response = $this->putJson('/api/v1/context/project', [
                 'company_id' => $company->id,
                 'project_id' => $project->id,
-            ]);
+        ]);
 
-            $response->assertForbidden();
+        $response->assertForbidden();
+    }
+
+    public function test_user_cannot_select_project_from_another_company(): void
+    {
+        $user = User::factory()->create();
+
+        $companyA = $this->createCompany($user, 'Company A');
+        $this->createCompanyMembership($companyA, $user);
+
+        $companyB = $this->createCompany($user, 'Company B');
+        $this->createCompanyMembership($companyB, $user);
+
+        $projectB = $this->createProject($companyB, $user, 'Project B');
+        $this->createProjectMembership($projectB, $companyB, $user);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $companyA->id,
+            'project_id' => $projectB->id,
+        ]);
+
+        $response->assertNotFound();
     }
 }
