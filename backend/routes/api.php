@@ -78,6 +78,14 @@ Route::prefix('v1')->group(function () {
             [CompanyMemberController::class, 'accept']
         )->name('api.v1.companies.members.accept');
 
+        Route::delete(
+            '/companies/{company}/members/{membership}/invitation',
+            [CompanyMemberController::class, 'revokeInvitation']
+        )->name('api.v1.companies.members.invitation.revoke');
+
+
+        
+
     });
 
 });
