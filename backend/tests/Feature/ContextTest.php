@@ -456,4 +456,43 @@ class ContextTest extends TestCase
 
         $response->assertNotFound();
     }
+
+    public function test_user_cannot_select_project_with_suspended_membership(): void
+    {
+        $user = User::factory()->create();
+
+        $company = $this->createCompany($user, 'Company C');
+        $this->createCompanyMembership($company, $user);
+
+        $project = $this->createProject($company, $user, 'Project C');
+
+        $this->createProjectMembership($project, $company, $user, 'suspended');
+
+        Sanctum::actingAs($user);
+
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response->assertForbidden();
+    }
+
+    public function test_project_selection_requires_valid_uuids(): void
+    {
+        $user = User::factory()->create();
+
+        Sanctum::actingAs($user);
+
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => 'invalid-company-id',
+            'project_id' => 'invalid-project-id',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'company_id',
+                'project_id',
+            ]);
+    }
 }
