@@ -124,4 +124,28 @@ class CompanyMemberController extends Controller
             ],
         ], 201);
     }
+
+    public function accept(
+        \Illuminate\Http\Request $request,
+        Company $company,
+        string $membership,
+        CompanyInvitationService $invitationService
+    ): JsonResponse {
+        $acceptedMembership = $invitationService->accept(
+            $request->user(),
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company invitation accepted successfully.',
+            'data' => [
+                'id' => $acceptedMembership->id,
+                'company_id' => $acceptedMembership->company_id,
+                'membership_status' => $acceptedMembership->membership_status,
+                'joined_at' => $acceptedMembership->joined_at,
+            ],
+        ]);
+    }
+    
 }
