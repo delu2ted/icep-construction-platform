@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Services\Company\CompanySetupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Http\Requests\Api\V1\UpdateCompanyRequest;
 
 class CompanyController extends Controller
 {
