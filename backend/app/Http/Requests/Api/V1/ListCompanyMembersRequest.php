@@ -6,6 +6,7 @@ use App\Models\Company;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+
 class ListCompanyMembersRequest extends FormRequest
 {
     public function authorize(): bool
