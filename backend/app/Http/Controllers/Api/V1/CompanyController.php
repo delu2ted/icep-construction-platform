@@ -83,4 +83,60 @@ class CompanyController extends Controller
             ],
         ], 201);
     }
+
+    /**
+     * Display company details.
+     */
+    public function show(Company $company): JsonResponse
+    {
+        $this->authorize('view', $company);
+
+        return response()->json([
+            'data' => [
+                'id' => $company->id,
+                'name' => $company->name,
+                'legal_name' => $company->legal_name,
+                'slug' => $company->slug,
+                'registration_number' => $company->registration_number,
+                'country_code' => $company->country_code,
+                'default_currency' => $company->default_currency,
+                'timezone' => $company->timezone,
+                'contact_email' => $company->contact_email,
+                'phone' => $company->phone,
+                'website' => $company->website,
+                'status' => $company->status,
+                'created_at' => $company->created_at,
+            ],
+        ]);
+    }
+
+    /**
+     * Update company details.
+     */
+    public function update(
+        UpdateCompanyRequest $request,
+        Company $company
+    ): JsonResponse {
+        $this->authorize('update', $company);
+
+        $company->update($request->validated());
+
+        return response()->json([
+            'message' => 'Company updated successfully.',
+            'data' => [
+                'id' => $company->id,
+                'name' => $company->name,
+                'legal_name' => $company->legal_name,
+                'slug' => $company->slug,
+                'registration_number' => $company->registration_number,
+                'country_code' => $company->country_code,
+                'default_currency' => $company->default_currency,
+                'timezone' => $company->timezone,
+                'contact_email' => $company->contact_email,
+                'phone' => $company->phone,
+                'website' => $company->website,
+                'status' => $company->status,
+            ],
+        ]);
+    }
 }
