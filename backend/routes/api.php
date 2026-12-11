@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ProjectController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\ContextController;
+use App\Http\Controllers\Api\V1\CompanyMemberController;
 
 Route::prefix('v1')->group(function () {
 
