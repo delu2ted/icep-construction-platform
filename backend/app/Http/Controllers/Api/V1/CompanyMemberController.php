@@ -7,6 +7,7 @@ use App\Http\Requests\Api\V1\StoreCompanyMemberRequest;
 use App\Models\Company;
 use App\Services\Company\CompanyInvitationService;
 use Illuminate\Http\JsonResponse;
+use App\Http\Requests\Api\V1\ListCompanyMembersRequest;
 
 class CompanyMemberController extends Controller
 {
