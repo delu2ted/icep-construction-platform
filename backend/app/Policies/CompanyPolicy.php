@@ -54,6 +54,18 @@ class CompanyPolicy
     }
 
     /**
+     * Determine whether the user can invite members to a company.
+     */
+    public function inviteMembers(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.members.invite'
+        );
+    }
+
+    /**
      * Determine whether the user can delete a company.
      */
     public function delete(User $user, Company $company): bool
