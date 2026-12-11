@@ -2,28 +2,40 @@
 
 namespace App\Http\Requests\Api\V1;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Models\Company;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCompanyMemberRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        $company = $this->route('company');
+
+        return $company instanceof Company
+            && $this->user()?->can('inviteMembers', $company);
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $company = $this->route('company');
+
         return [
-            //
+            'email' => [
+                'required',
+                'email',
+                'exists:users,email',
+            ],
+
+            'role_id' => [
+                'required',
+                'uuid',
+                Rule::exists('roles', 'id')
+                    ->where('company_id', $company->id)
+                    ->where('scope', 'company')
+                    ->whereNull('project_id')
+                    ->where('is_active', true),
+            ],
         ];
     }
 }
