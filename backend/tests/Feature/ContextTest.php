@@ -412,4 +412,25 @@ class ContextTest extends TestCase
             ->assertJsonPath('data.project.id', $project->id)
             ->assertJsonPath('data.project.name', $project->name);
     }
+
+    public function test_user_cannot_select_project_without_company_membership(): void
+    {
+        $user = User::factory()->create();
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner, 'Company B');
+        $this->createCompanyMembership($company, $owner);
+
+        $project = $this->createProject($company, $owner, 'Project B');
+        $this->createProjectMembership($project, $company, $owner);
+
+        Sanctum::actingAs($user);
+
+            $response = $this->putJson('/api/v1/context/project', [
+                'company_id' => $company->id,
+                'project_id' => $project->id,
+            ]);
+
+            $response->assertForbidden();
+    }
 }
