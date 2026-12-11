@@ -444,7 +444,7 @@ class ContextTest extends TestCase
         $companyB = $this->createCompany($user, 'Company B');
         $this->createCompanyMembership($companyB, $user);
 
-        $projectB = $this->createProject($companyB, $user, 'Project B');
+        $projectB = $this->createProject($companyB, $user, 'Project B','PROJ-C');
         $this->createProjectMembership($projectB, $companyB, $user);
 
         Sanctum::actingAs($user);
