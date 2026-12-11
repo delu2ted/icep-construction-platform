@@ -63,13 +63,18 @@ Route::prefix('v1')->group(function () {
             ->name('api.v1.context.project.select');
         
         // Company member management
+        Route::get(
+            '/companies/{company}/members',
+            [CompanyMemberController::class, 'index']
+        )->name('api.v1.companies.members.index');
+        
         Route::post(
             '/companies/{company}/members',
             [CompanyMemberController::class, 'store']
         )->name('api.v1.companies.members.store');
     
 
-        
+
     });
 
 });
