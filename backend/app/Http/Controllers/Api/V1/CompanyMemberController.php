@@ -197,5 +197,53 @@ class CompanyMemberController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Suspend an active company member.
+     */
+    public function suspend(
+        SuspendCompanyMemberRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberStatusService $statusService
+    ): JsonResponse {
+        $suspendedMembership = $statusService->suspend(
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company member suspended successfully.',
+            'data' => [
+                'membership_id' => $suspendedMembership->id,
+                'company_id' => $suspendedMembership->company_id,
+                'membership_status' => $suspendedMembership->membership_status,
+            ],
+        ]);
+    }
+
+    /**
+     * Reactivate a suspended company member.
+     */
+    public function reactivate(
+        ReactivateCompanyMemberRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberStatusService $statusService
+    ): JsonResponse {
+        $reactivatedMembership = $statusService->reactivate(
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company member reactivated successfully.',
+            'data' => [
+                'membership_id' => $reactivatedMembership->id,
+                'company_id' => $reactivatedMembership->company_id,
+                'membership_status' => $reactivatedMembership->membership_status,
+            ],
+        ]);
+    }
     
 }
