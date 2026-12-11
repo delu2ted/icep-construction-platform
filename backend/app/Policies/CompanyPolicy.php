@@ -88,6 +88,20 @@ class CompanyPolicy
     }
 
     /**
+     * Determine whether the user can update company member roles.
+     */
+    public function updateMemberRoles(
+        User $user,
+        Company $company
+    ): bool {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.members.update'
+        );
+    }
+
+    /**
      * Determine whether the user can delete a company.
      */
     public function delete(User $user, Company $company): bool
