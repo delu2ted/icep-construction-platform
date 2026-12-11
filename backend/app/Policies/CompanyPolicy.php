@@ -102,32 +102,32 @@ class CompanyPolicy
     }
 
     /**
- * Determine whether the user can suspend a company member.
- */
-public function suspendMember(
-    User $user,
-    Company $company
-): bool {
-    return $this->permissionService->userCanInCompany(
-        $user,
-        $company,
-        'companies.members.update'
-    );
-}
+     * Determine whether the user can suspend a company member.
+     */
+    public function suspendMember(
+        User $user,
+        Company $company
+    ): bool {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.members.update'
+        );
+    }
 
-/**
- * Determine whether the user can reactivate a company member.
- */
-public function reactivateMember(
-    User $user,
-    Company $company
-): bool {
-    return $this->permissionService->userCanInCompany(
-        $user,
-        $company,
-        'companies.members.update'
-    );
-}
+    /**
+     * Determine whether the user can reactivate a company member.
+     */
+    public function reactivateMember(
+        User $user,
+        Company $company
+    ): bool {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.members.update'
+        );
+    }
     /**
      * Determine whether the user can delete a company.
      */
