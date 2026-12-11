@@ -84,7 +84,10 @@ Route::prefix('v1')->group(function () {
         )->name('api.v1.companies.members.invitation.revoke');
 
 
-        
+        Route::put(
+    '/companies/{company}/members/{membership}/roles',
+    [CompanyMemberController::class, 'updateRoles']
+)->name('api.v1.companies.members.roles.update');
 
     });
 
