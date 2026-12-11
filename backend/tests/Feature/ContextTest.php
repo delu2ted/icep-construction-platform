@@ -459,60 +459,72 @@ class ContextTest extends TestCase
     }
 
     public function test_user_cannot_select_project_from_another_company(): void
+    {
+        $user = User::factory()->create();
+
+        $companyA = $this->createCompany($user, 'Company A');
+        $this->createCompanyMembership($companyA, $user);
+
+        $companyB = $this->createCompany($user, 'Company B');
+
+        $companyMembershipB = $this->createCompanyMembership($companyB, $user);
+
+        $projectB = $this->createProject(
+            $companyB,
+            $user,
+            'Project B',
+            'PROJ-C'
+        );
+
+        $this->createProjectMembership(
+            $projectB,
+            $companyB,
+            $user,
+            $companyMembershipB
+        );
+
+        Sanctum::actingAs($user);
+
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $companyA->id,
+            'project_id' => $projectB->id,
+        ]);
+
+        $response->assertNotFound();
+    }
+
+    public function test_user_cannot_select_project_with_suspended_membership(): void
 {
     $user = User::factory()->create();
 
-    $companyA = $this->createCompany($user, 'Company A');
-    $this->createCompanyMembership($companyA, $user);
+    $company = $this->createCompany($user, 'Company C');
 
-    $companyB = $this->createCompany($user, 'Company B');
+    $companyMembership = $this->createCompanyMembership($company, $user);
 
-    $companyMembershipB = $this->createCompanyMembership($companyB, $user);
-
-    $projectB = $this->createProject(
-        $companyB,
+    $project = $this->createProject(
+        $company,
         $user,
-        'Project B',
-        'PROJ-C'
+        'Project C',
+        'PROJ-D'
     );
 
     $this->createProjectMembership(
-        $projectB,
-        $companyB,
+        $project,
+        $company,
         $user,
-        $companyMembershipB
+        $companyMembership,
+        'suspended'
     );
 
     Sanctum::actingAs($user);
 
     $response = $this->putJson('/api/v1/context/project', [
-        'company_id' => $companyA->id,
-        'project_id' => $projectB->id,
+        'company_id' => $company->id,
+        'project_id' => $project->id,
     ]);
 
-    $response->assertNotFound();
+    $response->assertForbidden();
 }
-
-    public function test_user_cannot_select_project_with_suspended_membership(): void
-    {
-        $user = User::factory()->create();
-
-        $company = $this->createCompany($user, 'Company C');
-        $this->createCompanyMembership($company, $user);
-
-        $project = $this->createProject($company, $user, 'Project C','PROJ-D');
-
-        $this->createProjectMembership($project, $company, $user, 'suspended');
-
-        Sanctum::actingAs($user);
-
-        $response = $this->putJson('/api/v1/context/project', [
-            'company_id' => $company->id,
-            'project_id' => $project->id,
-        ]);
-
-        $response->assertForbidden();
-    }
 
     public function test_project_selection_requires_valid_uuids(): void
     {
