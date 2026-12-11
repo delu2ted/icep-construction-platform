@@ -45,26 +45,26 @@ class ContextController extends Controller
     }
 
     /**
- * Validate and select a project within a company.
- */
-public function selectProject(Request $request): JsonResponse
-{
-    $validated = $request->validate([
-        'company_id' => ['required', 'uuid'],
-        'project_id' => ['required', 'uuid'],
-    ]);
+     * Validate and select a project within a company.
+     */
+    public function selectProject(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'company_id' => ['required', 'uuid'],
+            'project_id' => ['required', 'uuid'],
+        ]);
 
-    $context = $this->contextResolver->resolve(
-        $request->user(),
-        $validated['company_id'],
-        $validated['project_id']
-    );
+        $context = $this->contextResolver->resolve(
+            $request->user(),
+            $validated['company_id'],
+            $validated['project_id']
+        );
 
-    return $this->contextResponse(
-        $context['company'],
-        $context['project']
-    );
-}
+        return $this->contextResponse(
+            $context['company'],
+            $context['project']
+        );
+    }
 
     /**
      * Format the context response.

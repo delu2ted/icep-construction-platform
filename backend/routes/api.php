@@ -45,6 +45,9 @@ Route::prefix('v1')->group(function () {
 
         Route::put('/context/company', [ContextController::class, 'selectCompany'])
             ->name('api.v1.context.company.select');
+
+        Route::put('/context/project', [ContextController::class, 'selectProject'])
+            ->name('api.v1.context.project.select');
                 
     });
 
