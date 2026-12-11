@@ -494,37 +494,37 @@ class ContextTest extends TestCase
     }
 
     public function test_user_cannot_select_project_with_suspended_membership(): void
-{
-    $user = User::factory()->create();
+    {
+        $user = User::factory()->create();
 
-    $company = $this->createCompany($user, 'Company C');
+        $company = $this->createCompany($user, 'Company C');
 
-    $companyMembership = $this->createCompanyMembership($company, $user);
+        $companyMembership = $this->createCompanyMembership($company, $user);
 
-    $project = $this->createProject(
-        $company,
-        $user,
-        'Project C',
-        'PROJ-D'
-    );
+        $project = $this->createProject(
+            $company,
+            $user,
+            'Project C',
+            'PROJ-D'
+        );
 
-    $this->createProjectMembership(
-        $project,
-        $company,
-        $user,
-        $companyMembership,
-        'suspended'
-    );
+        $this->createProjectMembership(
+            $project,
+            $company,
+            $user,
+            $companyMembership,
+            'suspended'
+        );
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $response = $this->putJson('/api/v1/context/project', [
-        'company_id' => $company->id,
-        'project_id' => $project->id,
-    ]);
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+        ]);
 
-    $response->assertForbidden();
-}
+        $response->assertForbidden();
+    }
 
     public function test_project_selection_requires_valid_uuids(): void
     {
