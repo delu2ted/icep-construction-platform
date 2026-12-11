@@ -85,9 +85,9 @@ Route::prefix('v1')->group(function () {
 
 
         Route::put(
-    '/companies/{company}/members/{membership}/roles',
-    [CompanyMemberController::class, 'updateRoles']
-)->name('api.v1.companies.members.roles.update');
+            '/companies/{company}/members/{membership}/roles',
+            [CompanyMemberController::class, 'updateRoles']
+        )->name('api.v1.companies.members.roles.update');
 
     });
 
