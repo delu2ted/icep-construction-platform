@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Services\Company\CompanyInvitationService;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\Api\V1\ListCompanyMembersRequest;
+use App\Http\Requests\Api\V1\RevokeCompanyInvitationRequest;
 
 class CompanyMemberController extends Controller
 {
