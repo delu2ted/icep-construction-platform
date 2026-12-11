@@ -164,6 +164,35 @@ class CompanyMemberController extends Controller
         ]);
     }
 
+    /**
+     * Update the roles assigned to a company member.
+     */
+    public function updateRoles(
+        UpdateCompanyMemberRolesRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberRoleService $roleService
+    ): JsonResponse {
+        $updatedMembership = $roleService->updateRoles(
+            $company,
+            $membership,
+            $request->validated('role_ids')
+        );
 
+        return response()->json([
+            'message' => 'Company member roles updated successfully.',
+            'data' => [
+                'membership_id' => $updatedMembership->id,
+                'company_id' => $updatedMembership->company_id,
+                'roles' => $updatedMembership->roles->map(function ($role) {
+                    return [
+                        'id' => $role->id,
+                        'name' => $role->name,
+                        'slug' => $role->slug,
+                    ];
+                })->values(),
+            ],
+        ]);
+    }
     
 }
