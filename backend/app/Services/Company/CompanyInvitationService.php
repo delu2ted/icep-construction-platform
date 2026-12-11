@@ -91,4 +91,24 @@ class CompanyInvitationService
             return $membership->fresh();
         });
     }
+
+    public function revoke(
+        Company $company,
+        string $membershipId
+    ): void {
+        DB::transaction(function () use ($company, $membershipId) {
+            $membership = CompanyMembership::where('id', $membershipId)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($membership->membership_status !== 'pending') {
+                abort(409, 'Only pending invitations can be revoked.');
+            }
+
+            $membership->delete();
+        });
+    }
+
+
 }
