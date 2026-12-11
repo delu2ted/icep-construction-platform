@@ -65,6 +65,15 @@ class CompanyPolicy
         );
     }
 
+    public function viewMembers(User $user, Company $company): bool
+{
+    return $this->permissionService->userCanInCompany(
+        $user,
+        $company,
+        'companies.members.view'
+    );
+}
+
     /**
      * Determine whether the user can delete a company.
      */
