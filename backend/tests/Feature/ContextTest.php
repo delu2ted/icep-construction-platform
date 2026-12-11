@@ -464,7 +464,7 @@ class ContextTest extends TestCase
         $company = $this->createCompany($user, 'Company C');
         $this->createCompanyMembership($company, $user);
 
-        $project = $this->createProject($company, $user, 'Project C');
+        $project = $this->createProject($company, $user, 'Project C','PROJ-D');
 
         $this->createProjectMembership($project, $company, $user, 'suspended');
 
