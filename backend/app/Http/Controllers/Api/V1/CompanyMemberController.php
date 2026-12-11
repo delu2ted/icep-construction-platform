@@ -11,6 +11,9 @@ use App\Http\Requests\Api\V1\ListCompanyMembersRequest;
 use App\Http\Requests\Api\V1\RevokeCompanyInvitationRequest;
 use App\Http\Requests\Api\V1\UpdateCompanyMemberRolesRequest;
 use App\Services\Company\CompanyMemberRoleService;
+use App\Http\Requests\Api\V1\SuspendCompanyMemberRequest;
+use App\Http\Requests\Api\V1\ReactivateCompanyMemberRequest;
+use App\Services\Company\CompanyMemberStatusService;
 
 class CompanyMemberController extends Controller
 {
