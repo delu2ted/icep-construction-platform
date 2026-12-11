@@ -36,6 +36,15 @@ Route::prefix('v1')->group(function () {
         Route::post('/companies', [CompanyController::class, 'store'])
             ->name('api.v1.companies.store');
 
+        Route::get('/companies/{company}', [CompanyController::class, 'show'])
+            ->name('api.v1.companies.show');
+
+        Route::put('/companies/{company}', [CompanyController::class, 'update'])
+            ->name('api.v1.companies.update');
+
+        Route::patch('/companies/{company}', [CompanyController::class, 'update'])
+            ->name('api.v1.companies.patch');
+
         // Project management
         Route::get('/companies/{company}/projects', [ProjectController::class, 'index'])
             ->middleware('company.member')
