@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StoreCompanyRequest;
 use App\Models\Company;
+use App\Services\Company\CompanySetupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,7 +35,7 @@ class CompanyController extends Controller
             ]);
 
         return response()->json([
-            'data' => $companies->map(function ($company) use ($request) {
+            'data' => $companies->map(function ($company) {
                 return [
                     'id' => $company->id,
                     'name' => $company->name,
@@ -46,5 +48,38 @@ class CompanyController extends Controller
                 ];
             }),
         ]);
+    }
+
+    /**
+     * Create a company and assign its creator as owner.
+     */
+    public function store(
+        StoreCompanyRequest $request,
+        CompanySetupService $companySetupService
+    ): JsonResponse {
+        $company = $companySetupService->createCompany(
+            $request->user(),
+            $request->validated()
+        );
+
+        return response()->json([
+            'message' => 'Company created successfully.',
+            'data' => [
+                'id' => $company->id,
+                'name' => $company->name,
+                'legal_name' => $company->legal_name,
+                'slug' => $company->slug,
+                'registration_number' => $company->registration_number,
+                'country_code' => $company->country_code,
+                'default_currency' => $company->default_currency,
+                'timezone' => $company->timezone,
+                'contact_email' => $company->contact_email,
+                'phone' => $company->phone,
+                'website' => $company->website,
+                'status' => $company->status,
+                'membership_status' => 'active',
+                'role' => 'company-owner',
+            ],
+        ], 201);
     }
 }
