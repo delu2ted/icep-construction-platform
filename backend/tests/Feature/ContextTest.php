@@ -431,16 +431,28 @@ class ContextTest extends TestCase
         $owner = User::factory()->create();
 
         $company = $this->createCompany($owner, 'Company B');
-        $this->createCompanyMembership($company, $owner);
 
-        $project = $this->createProject($company, $owner, 'Project B','PROJ-B');
-        $this->createProjectMembership($project, $company, $owner);
+        $companyMembership = $this->createCompanyMembership($company, $owner);
+
+        $project = $this->createProject(
+            $company,
+            $owner,
+            'Project B',
+            'PROJ-B'
+        );
+
+        $this->createProjectMembership(
+            $project,
+            $company,
+            $owner,
+            $companyMembership
+        );
 
         Sanctum::actingAs($user);
 
-            $response = $this->putJson('/api/v1/context/project', [
-                'company_id' => $company->id,
-                'project_id' => $project->id,
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $company->id,
+            'project_id' => $project->id,
         ]);
 
         $response->assertForbidden();
