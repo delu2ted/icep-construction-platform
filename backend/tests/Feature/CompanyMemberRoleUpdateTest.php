@@ -20,7 +20,7 @@ class CompanyMemberRoleUpdateTest extends TestCase
     {
         return Company::create([
             'name' => 'ICEP Construction',
-            'slug' => 'icep-construction',
+            'slug' => 'icep-construction' .Str::uuid(),
             'country_code' => 'RW',
             'default_currency' => 'RWF',
             'timezone' => 'Africa/Kigali',
