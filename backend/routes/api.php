@@ -67,13 +67,16 @@ Route::prefix('v1')->group(function () {
             '/companies/{company}/members',
             [CompanyMemberController::class, 'index']
         )->name('api.v1.companies.members.index');
-        
+
         Route::post(
             '/companies/{company}/members',
             [CompanyMemberController::class, 'store']
         )->name('api.v1.companies.members.store');
     
-
+        Route::post(
+            '/companies/{company}/members/{membership}/accept',
+            [CompanyMemberController::class, 'accept']
+        )->name('api.v1.companies.members.accept');
 
     });
 
