@@ -390,5 +390,26 @@ class ContextTest extends TestCase
             ->assertJsonValidationErrors('company_id');
     }
 
+    public function test_user_can_select_an_authorized_project(): void
+    {
+        $user = User::factory()->create();
 
+        $company = $this->createCompany($user, 'Company A');
+        $this->createCompanyMembership($company, $user);
+
+        $project = $this->createProject($company, $user, 'Project A');
+        $this->createProjectMembership($project, $company, $user);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.company.id', $company->id)
+            ->assertJsonPath('data.project.id', $project->id)
+            ->assertJsonPath('data.project.name', $project->name);
+    }
 }
