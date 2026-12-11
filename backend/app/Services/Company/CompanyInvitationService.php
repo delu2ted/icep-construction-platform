@@ -62,33 +62,33 @@ class CompanyInvitationService
     }
 
     public function accept(
-    User $user,
-    Company $company,
-    string $membershipId
-): CompanyMembership {
-    return DB::transaction(function () use (
-        $user,
-        $company,
-        $membershipId
-    ) {
-        $membership = CompanyMembership::where('id', $membershipId)
-            ->where('company_id', $company->id)
-            ->lockForUpdate()
-            ->firstOrFail();
+        User $user,
+        Company $company,
+        string $membershipId
+    ): CompanyMembership {
+        return DB::transaction(function () use (
+            $user,
+            $company,
+            $membershipId
+        ) {
+            $membership = CompanyMembership::where('id', $membershipId)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($membership->user_id !== $user->id) {
-            abort(403, 'You cannot accept another user\'s invitation.');
-        }
+            if ($membership->user_id !== $user->id) {
+                abort(403, 'You cannot accept another user\'s invitation.');
+            }
 
-        if ($membership->membership_status !== 'pending') {
-            abort(409, 'This invitation is no longer pending.');
-        }
+            if ($membership->membership_status !== 'pending') {
+                abort(409, 'This invitation is no longer pending.');
+            }
 
-        $membership->membership_status = 'active';
-        $membership->joined_at = now();
-        $membership->save();
+            $membership->membership_status = 'active';
+            $membership->joined_at = now();
+            $membership->save();
 
-        return $membership->fresh();
-    });
-}
+            return $membership->fresh();
+        });
+    }
 }
