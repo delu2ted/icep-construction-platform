@@ -65,6 +65,18 @@ class CompanyPolicy
         );
     }
 
+    /**
+     * Determine whether the user can revoke company invitations.
+     */
+    public function revokeInvitations(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.members.remove'
+        );
+    }
+
     /**Only users with the 'companies.members.view' permission can list members */
     public function viewMembers(User $user, Company $company): bool
     {
