@@ -32,6 +32,9 @@ Route::prefix('v1')->group(function () {
         // Company management
         Route::get('/companies', [CompanyController::class, 'index'])
             ->name('api.v1.companies.index');
+        
+        Route::post('/companies', [CompanyController::class, 'store'])
+            ->name('api.v1.companies.store');
 
         // Project management
         Route::get('/companies/{company}/projects', [ProjectController::class, 'index'])
