@@ -149,4 +149,19 @@ class CompanyMemberController extends Controller
         ]);
     }
     
+    public function revokeInvitation(
+        RevokeCompanyInvitationRequest $request,
+        Company $company,
+        string $membership,
+        CompanyInvitationService $invitationService
+    ): JsonResponse {
+        $invitationService->revoke($company, $membership);
+
+        return response()->json([
+            'message' => 'Company invitation revoked successfully.',
+        ]);
+    }
+
+
+    
 }
