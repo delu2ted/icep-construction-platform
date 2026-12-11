@@ -89,6 +89,18 @@ Route::prefix('v1')->group(function () {
             [CompanyMemberController::class, 'updateRoles']
         )->name('api.v1.companies.members.roles.update');
 
+        // Suspend a company member
+        Route::patch(
+            '/companies/{company}/members/{membership}/suspend',
+            [CompanyMemberController::class, 'suspend']
+        )->name('api.v1.companies.members.suspend');
+
+        // Reactivate a suspended company member
+        Route::patch(
+            '/companies/{company}/members/{membership}/reactivate',
+            [CompanyMemberController::class, 'reactivate']
+        )->name('api.v1.companies.members.reactivate');
+
     });
 
 });
