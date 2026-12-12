@@ -244,4 +244,38 @@ class ProjectController extends Controller
         ]);
     }
 
+    /**
+     * Update the roles assigned to a project member.
+     */
+    public function updateMemberRoles(
+        UpdateProjectMemberRolesRequest $request,
+        Company $company,
+        Project $project,
+        string $membership,
+        ProjectMemberRoleService $roleService
+    ): JsonResponse {
+        $updatedMembership = $roleService->updateRoles(
+            $company,
+            $project,
+            $membership,
+            $request->validated('role_ids')
+        );
+
+        return response()->json([
+            'message' => 'Project member roles updated successfully.',
+            'data' => [
+                'membership_id' => $updatedMembership->id,
+                'project_id' => $updatedMembership->project_id,
+                'company_id' => $updatedMembership->company_id,
+                'roles' => $updatedMembership->roles->map(function ($role) {
+                    return [
+                        'id' => $role->id,
+                        'name' => $role->name,
+                        'slug' => $role->slug,
+                    ];
+                })->values(),
+            ],
+        ]);
+    }
+
 }
