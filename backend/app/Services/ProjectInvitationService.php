@@ -126,4 +126,30 @@ class ProjectInvitationService
             return $membership->fresh();
         });
     }
+
+    public function revoke(
+        Company $company,
+        Project $project,
+        string $membershipId
+    ): void {
+        DB::transaction(function () use (
+            $company,
+            $project,
+            $membershipId
+        ) {
+            $membership = ProjectMembership::where('id', $membershipId)
+                ->where('company_id', $company->id)
+                ->where('project_id', $project->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($membership->membership_status !== 'pending') {
+                abort(409, 'Only pending project invitations can be revoked.');
+            }
+
+            $membership->delete();
+        });
+    }
+
+    
 }
