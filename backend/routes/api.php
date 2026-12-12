@@ -63,6 +63,13 @@ Route::prefix('v1')->group(function () {
             ->middleware('company.member')
             ->name('api.v1.companies.projects.store');
 
+        Route::get(
+            '/companies/{company}/projects/{project}/members',
+            [ProjectController::class, 'members']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.members.index');
+
 
         // Context
         Route::get('/context', [ContextController::class, 'show'])
