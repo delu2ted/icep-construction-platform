@@ -546,4 +546,67 @@ class ProjectMemberStatusTest extends TestCase
             $this->statusUrl($company, $project, $membership, 'reactivate')
         )->assertUnauthorized();
     }
+
+    public function test_reactivated_member_can_access_project_again(): void
+    {
+        $creator = User::factory()->create();
+        $manager = User::factory()->create();
+        $member = User::factory()->create();
+
+        $company = $this->createCompany($creator);
+        $project = $this->createProject($company, $creator);
+
+        $this->grantStatusPermission(
+            $manager,
+            $company,
+            $project,
+            'projects.members.reactivate'
+        );
+
+        $membership = $this->createMember(
+            $company,
+            $project,
+            $member,
+            'suspended'
+        );
+
+        Sanctum::actingAs($manager);
+
+        $this->patchJson(
+            $this->statusUrl($company, $project, $membership, 'reactivate')
+        )->assertOk();
+
+        $membership->refresh();
+
+        $this->assertSame('active', $membership->membership_status);
+
+        // Verify that the member can now access project permissions.
+        $permission = Permission::firstOrCreate(
+            ['slug' => 'projects.view'],
+            [
+                'name' => 'View Project',
+                'module' => 'projects',
+                'is_active' => true,
+            ]
+        );
+
+        $role = $this->createProjectRole(
+            $company,
+            $project,
+            'Project Viewer',
+            'project-viewer'
+        );
+
+        $role->permissions()->attach($permission->id);
+
+        $membership->roles()->attach($role->id, [
+            'project_id' => $project->id,
+            'company_id' => $company->id,
+        ]);
+
+        $this->assertTrue(
+            app(\App\Services\PermissionService::class)
+                ->userCanInProject($member, $project, 'projects.view')
+        );
+    }
 }
