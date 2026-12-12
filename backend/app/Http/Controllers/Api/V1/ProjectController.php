@@ -197,5 +197,30 @@ class ProjectController extends Controller
         ], 201);
     }
 
+    public function acceptInvitation(
+        Request $request,
+        Company $company,
+        Project $project,
+        string $membership,
+        ProjectInvitationService $invitationService
+    ): JsonResponse {
+        $acceptedMembership = $invitationService->accept(
+            $request->user(),
+            $company,
+            $project,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Project invitation accepted successfully.',
+            'data' => [
+                'id' => $acceptedMembership->id,
+                'project_id' => $acceptedMembership->project_id,
+                'company_id' => $acceptedMembership->company_id,
+                'membership_status' => $acceptedMembership->membership_status,
+                'joined_at' => $acceptedMembership->joined_at,
+            ],
+        ]);
+    }
 
 }
