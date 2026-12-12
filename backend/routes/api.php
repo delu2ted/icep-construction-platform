@@ -30,7 +30,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout'])
             ->name('api.v1.auth.logout');
 
-        // Company management
+
+            // Company management
         Route::get('/companies', [CompanyController::class, 'index'])
             ->name('api.v1.companies.index');
         
@@ -46,10 +47,22 @@ Route::prefix('v1')->group(function () {
         Route::patch('/companies/{company}', [CompanyController::class, 'update'])
             ->name('api.v1.companies.patch');
 
+
         // Project management
-        Route::get('/companies/{company}/projects', [ProjectController::class, 'index'])
+        Route::get(
+            '/companies/{company}/projects',
+            [ProjectController::class, 'index']
+        )
             ->middleware('company.member')
             ->name('api.v1.companies.projects.index');
+
+        Route::post(
+            '/companies/{company}/projects',
+            [ProjectController::class, 'store']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.store');
+
 
         // Context
         Route::get('/context', [ContextController::class, 'show'])
@@ -62,6 +75,7 @@ Route::prefix('v1')->group(function () {
         Route::put('/context/project', [ContextController::class, 'selectProject'])
             ->name('api.v1.context.project.select');
         
+
         // Company member management
         Route::get(
             '/companies/{company}/members',
@@ -89,17 +103,20 @@ Route::prefix('v1')->group(function () {
             [CompanyMemberController::class, 'updateRoles']
         )->name('api.v1.companies.members.roles.update');
 
+
         // Suspend a company member
         Route::patch(
             '/companies/{company}/members/{membership}/suspend',
             [CompanyMemberController::class, 'suspend']
         )->name('api.v1.companies.members.suspend');
 
+
         // Reactivate a suspended company member
         Route::patch(
             '/companies/{company}/members/{membership}/reactivate',
             [CompanyMemberController::class, 'reactivate']
         )->name('api.v1.companies.members.reactivate');
+
 
         // Permanently remove a company member
         Route::delete(
