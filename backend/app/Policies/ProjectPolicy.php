@@ -144,4 +144,28 @@ class ProjectPolicy
             'projects.members.update'
         );
     }
+
+    /**
+     * Determine whether the user can suspend a project member.
+     */
+    public function suspendMember(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.suspend'
+        );
+    }
+
+    /**
+     * Determine whether the user can reactivate a suspended project member.
+     */
+    public function reactivateMember(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.reactivate'
+        );
+    }
 }
