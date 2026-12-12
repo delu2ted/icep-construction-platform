@@ -58,7 +58,7 @@ class ProjectMemberRoleUpdateTest extends TestCase
             'company_id' => $company->id,
             'project_id' => $project->id,
             'name' => $name,
-            'slug' => $slug . '-' . Str::uuid(),
+            'slug' => $slug === 'project-administrator' ? $slug : $slug . '-' . Str::uuid(),
             'scope' => 'project',
             'is_system' => false,
             'is_active' => $active,
