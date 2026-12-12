@@ -128,6 +128,19 @@ class CompanyPolicy
             'companies.members.update'
         );
     }
+
+    /** Determine whether the user can permanently remove a company member.*/
+    public function removeMember(
+        User $user,
+        Company $company
+    ): bool {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'companies.members.remove'
+        );
+    }
+
     /**
      * Determine whether the user can delete a company.
      */
