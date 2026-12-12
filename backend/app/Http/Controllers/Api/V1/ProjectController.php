@@ -95,6 +95,41 @@ class ProjectController extends Controller
     }
 
     /**
+     * Update project information.
+     */
+    public function update(
+        UpdateProjectRequest $request,
+        Company $company,
+        Project $project
+    ): JsonResponse {
+        $this->authorize('update', $project);
+
+        $project->update($request->validated());
+
+        return response()->json([
+            'message' => 'Project updated successfully.',
+            'data' => [
+                'id' => $project->id,
+                'company_id' => $project->company_id,
+                'created_by' => $project->created_by,
+                'name' => $project->name,
+                'code' => $project->code,
+                'description' => $project->description,
+                'project_type' => $project->project_type,
+                'client_name' => $project->client_name,
+                'location' => $project->location,
+                'country_code' => $project->country_code,
+                'currency' => $project->currency,
+                'status' => $project->status,
+                'start_date' => $project->start_date,
+                'expected_end_date' => $project->expected_end_date,
+                'actual_end_date' => $project->actual_end_date,
+                'updated_at' => $project->updated_at,
+            ],
+        ]);
+    }
+
+    /**
      * List members of a project.
      */
     public function members(
