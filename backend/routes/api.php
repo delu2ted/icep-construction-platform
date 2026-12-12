@@ -102,10 +102,10 @@ Route::prefix('v1')->group(function () {
         )->name('api.v1.companies.members.reactivate');
 
         // Permanently remove a company member
-Route::delete(
-    '/companies/{company}/members/{membership}',
-    [CompanyMemberController::class, 'destroy']
-)->name('api.v1.companies.members.destroy');
+        Route::delete(
+            '/companies/{company}/members/{membership}',
+            [CompanyMemberController::class, 'destroy']
+        )->name('api.v1.companies.members.destroy');
 
     });
 
