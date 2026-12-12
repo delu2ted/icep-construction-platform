@@ -103,6 +103,18 @@ class ProjectSetupService
                     'module' => 'projects',
                     'description' => 'Remove members from a project.',
                 ],
+                [
+                    'name' => 'Suspend Project Members',
+                    'slug' => 'projects.members.suspend',
+                    'module' => 'projects',
+                    'description' => 'Suspend active project members.',
+                ],
+                [
+                    'name' => 'Reactivate Project Members',
+                    'slug' => 'projects.members.reactivate',
+                    'module' => 'projects',
+                    'description' => 'Reactivate suspended project members.',
+                ],
             ];
 
             $permissionIds = [];
