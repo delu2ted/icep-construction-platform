@@ -281,4 +281,31 @@ class ProjectController extends Controller
         ]);
     }
 
+    /**
+     * Suspend an active project member.
+     */
+    public function suspendMember(
+        SuspendProjectMemberRequest $request,
+        Company $company,
+        Project $project,
+        string $membership,
+        ProjectMemberStatusService $statusService
+    ): JsonResponse {
+        $suspendedMembership = $statusService->suspend(
+            $company,
+            $project,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Project member suspended successfully.',
+            'data' => [
+                'membership_id' => $suspendedMembership->id,
+                'project_id' => $suspendedMembership->project_id,
+                'company_id' => $suspendedMembership->company_id,
+                'membership_status' => $suspendedMembership->membership_status,
+            ],
+        ]);
+    }
+
 }
