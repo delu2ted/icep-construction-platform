@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use App\Http\Requests\Api\V1\ListProjectMembersRequest;
 use App\Http\Requests\Api\V1\StoreProjectMemberRequest;
 use App\Services\ProjectInvitationService;
+use App\Http\Requests\Api\V1\RevokeProjectInvitationRequest;
 
 
 class ProjectController extends Controller
@@ -220,6 +221,24 @@ class ProjectController extends Controller
                 'membership_status' => $acceptedMembership->membership_status,
                 'joined_at' => $acceptedMembership->joined_at,
             ],
+        ]);
+    }
+
+    public function revokeInvitation(
+        RevokeProjectInvitationRequest $request,
+        Company $company,
+        Project $project,
+        string $membership,
+        ProjectInvitationService $invitationService
+    ): JsonResponse {
+        $invitationService->revoke(
+            $company,
+            $project,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Project invitation revoked successfully.',
         ]);
     }
 
