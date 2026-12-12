@@ -83,4 +83,92 @@ class ProjectController extends Controller
             ],
         ], 201);
     }
+
+    /**
+     * List members of a project.
+     */
+    public function members(
+        ListProjectMembersRequest $request,
+        Company $company,
+        Project $project
+    ): JsonResponse {
+
+        $query = $project->memberships()
+            ->where('company_id', $company->id)
+            ->with([
+                'user:id,name,email',
+                'inviter:id,name,email',
+                'roles:id,name,slug',
+            ])
+            ->orderByDesc('created_at');
+
+        if ($request->filled('status')) {
+            $query->where(
+                'membership_status',
+                $request->validated('status')
+            );
+        }
+
+        if ($request->filled('search')) {
+            $search = mb_strtolower(
+                $request->validated('search')
+            );
+
+            $query->whereHas('user', function ($userQuery) use ($search) {
+                $userQuery->whereRaw(
+                    'LOWER(name) LIKE ?',
+                    ["%{$search}%"]
+                )->orWhereRaw(
+                    'LOWER(email) LIKE ?',
+                    ["%{$search}%"]
+                );
+            });
+        }
+
+        $members = $query->paginate(
+            $request->validated('per_page', 15)
+        );
+
+        return response()->json([
+            'data' => $members->getCollection()->map(function ($membership) {
+                return [
+                    'id' => $membership->id,
+                    'membership_status' => $membership->membership_status,
+                    'invited_at' => $membership->invited_at,
+                    'joined_at' => $membership->joined_at,
+
+                    'user' => [
+                        'id' => $membership->user->id,
+                        'name' => $membership->user->name,
+                        'email' => $membership->user->email,
+                    ],
+
+                    'inviter' => $membership->inviter ? [
+                        'id' => $membership->inviter->id,
+                        'name' => $membership->inviter->name,
+                        'email' => $membership->inviter->email,
+                    ] : null,
+
+                    'roles' => $membership->roles->map(function ($role) {
+                        return [
+                            'id' => $role->id,
+                            'name' => $role->name,
+                            'slug' => $role->slug,
+                        ];
+                    })->values(),
+                ];
+            })->values(),
+
+            'meta' => [
+                'current_page' => $members->currentPage(),
+                'last_page' => $members->lastPage(),
+                'per_page' => $members->perPage(),
+                'total' => $members->total(),
+            ],
+        ]);
+    }
+
+
+
+    
 }
