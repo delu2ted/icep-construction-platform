@@ -132,4 +132,16 @@ class ProjectPolicy
             'projects.members.remove'
         );
     }
+
+    /**
+     * Determine whether the user can update project member roles.
+     */
+    public function updateMemberRoles(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.update'
+        );
+    }
 }
