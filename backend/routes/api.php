@@ -63,6 +63,13 @@ Route::prefix('v1')->group(function () {
             ->middleware('company.member')
             ->name('api.v1.companies.projects.store');
 
+        Route::patch(
+            '/companies/{company}/projects/{project}',
+            [ProjectController::class, 'update']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.update');
+
         Route::get(
             '/companies/{company}/projects/{project}/members',
             [ProjectController::class, 'members']
