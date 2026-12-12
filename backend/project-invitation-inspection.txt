@@ -1,0 +1,1694 @@
+﻿
+
+==================================================
+FILE: app/Http/Controllers/Api/V1/ProjectController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StoreProjectRequest;
+use App\Models\Company;
+use App\Models\Project;
+use App\Services\Project\ProjectSetupService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use App\Http\Requests\Api\V1\ListProjectMembersRequest;
+
+class ProjectController extends Controller
+{
+    /**
+     * List projects where the authenticated user
+     * has an active project membership.
+     */
+    public function index(Request $request, Company $company): JsonResponse
+    {
+        $projects = $company->projects()
+            ->whereHas('memberships', function ($query) use ($request) {
+                $query->where('user_id', $request->user()->id)
+                    ->where('membership_status', 'active')
+                    ->whereHas('companyMembership', function ($membershipQuery) {
+                        $membershipQuery->where('membership_status', 'active');
+                    });
+            })
+            ->orderBy('name')
+            ->get([
+                'id',
+                'company_id',
+                'name',
+                'code',
+                'project_type',
+                'location',
+                'status',
+                'start_date',
+                'expected_end_date',
+                'actual_end_date',
+            ]);
+
+        return response()->json([
+            'data' => $projects,
+        ]);
+    }
+
+    /**
+     * Create a project and assign its creator as administrator.
+     */
+    public function store(
+        StoreProjectRequest $request,
+        Company $company,
+        ProjectSetupService $projectSetupService
+    ): JsonResponse {
+
+        $this->authorize('create', [Project::class, $company]);
+
+        $project = $projectSetupService->createProject(
+            $request->user(),
+            $company,
+            $request->validated()
+        );
+
+        return response()->json([
+            'message' => 'Project created successfully.',
+            'data' => [
+                'id' => $project->id,
+                'company_id' => $project->company_id,
+                'created_by' => $project->created_by,
+                'name' => $project->name,
+                'code' => $project->code,
+                'project_type' => $project->project_type,
+                'location' => $project->location,
+                'country_code' => $project->country_code,
+                'currency' => $project->currency,
+                'status' => $project->status,
+                'start_date' => $project->start_date,
+                'expected_end_date' => $project->expected_end_date,
+                'membership_status' => 'active',
+                'role' => 'project-administrator',
+            ],
+        ], 201);
+    }
+
+    /**
+     * List members of a project.
+     */
+    public function members(
+        ListProjectMembersRequest $request,
+        Company $company,
+        Project $project
+    ): JsonResponse {
+
+        $query = $project->memberships()
+            ->where('company_id', $company->id)
+            ->with([
+                'user:id,name,email',
+                'inviter:id,name,email',
+                'roles:id,name,slug',
+            ])
+            ->orderByDesc('created_at');
+
+        if ($request->filled('status')) {
+            $query->where(
+                'membership_status',
+                $request->validated('status')
+            );
+        }
+
+        if ($request->filled('search')) {
+            $search = mb_strtolower(
+                $request->validated('search')
+            );
+
+            $query->whereHas('user', function ($userQuery) use ($search) {
+                $userQuery->whereRaw(
+                    'LOWER(name) LIKE ?',
+                    ["%{$search}%"]
+                )->orWhereRaw(
+                    'LOWER(email) LIKE ?',
+                    ["%{$search}%"]
+                );
+            });
+        }
+
+        $members = $query->paginate(
+            $request->validated('per_page', 15)
+        );
+
+        return response()->json([
+            'data' => $members->getCollection()->map(function ($membership) {
+                return [
+                    'id' => $membership->id,
+                    'membership_status' => $membership->membership_status,
+                    'invited_at' => $membership->invited_at,
+                    'joined_at' => $membership->joined_at,
+
+                    'user' => [
+                        'id' => $membership->user->id,
+                        'name' => $membership->user->name,
+                        'email' => $membership->user->email,
+                    ],
+
+                    'inviter' => $membership->inviter ? [
+                        'id' => $membership->inviter->id,
+                        'name' => $membership->inviter->name,
+                        'email' => $membership->inviter->email,
+                    ] : null,
+
+                    'roles' => $membership->roles->map(function ($role) {
+                        return [
+                            'id' => $role->id,
+                            'name' => $role->name,
+                            'slug' => $role->slug,
+                        ];
+                    })->values(),
+                ];
+            })->values(),
+
+            'meta' => [
+                'current_page' => $members->currentPage(),
+                'last_page' => $members->lastPage(),
+                'per_page' => $members->perPage(),
+                'total' => $members->total(),
+            ],
+        ]);
+    }
+
+
+
+    
+}
+
+
+==================================================
+FILE: app/Http/Controllers/Api/V1/CompanyMemberController.php
+==================================================
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\StoreCompanyMemberRequest;
+use App\Models\Company;
+use App\Services\Company\CompanyInvitationService;
+use Illuminate\Http\JsonResponse;
+use App\Http\Requests\Api\V1\ListCompanyMembersRequest;
+use App\Http\Requests\Api\V1\RevokeCompanyInvitationRequest;
+use App\Http\Requests\Api\V1\UpdateCompanyMemberRolesRequest;
+use App\Services\Company\CompanyMemberRoleService;
+use App\Http\Requests\Api\V1\SuspendCompanyMemberRequest;
+use App\Http\Requests\Api\V1\ReactivateCompanyMemberRequest;
+use App\Services\Company\CompanyMemberStatusService;
+use App\Http\Requests\Api\V1\RemoveCompanyMemberRequest;
+use App\Services\Company\CompanyMemberRemovalService;
+
+class CompanyMemberController extends Controller
+{
+    public function index(
+        ListCompanyMembersRequest $request,
+        Company $company
+    ): JsonResponse {
+        $query = $company->memberships()
+            ->with([
+                'user:id,name,email',
+                'inviter:id,name,email',
+                'roles:id,name,slug',
+            ])
+            ->orderByDesc('created_at');
+
+        if ($request->filled('status')) {
+            $query->where(
+                'membership_status',
+                $request->validated('status')
+            );
+        }
+
+        if ($request->filled('search')) {
+            $search = mb_strtolower($request->validated('search'));
+
+            $query->whereHas('user', function ($userQuery) use ($search) {
+                $userQuery->whereRaw(
+                    'LOWER(name) LIKE ?',
+                    ["%{$search}%"]
+                )->orWhereRaw(
+                    'LOWER(email) LIKE ?',
+                    ["%{$search}%"]
+                );
+            });
+        }
+
+        $members = $query->paginate(
+            $request->validated('per_page', 15)
+        );
+
+        return response()->json([
+            'data' => $members->getCollection()->map(function ($membership) {
+                return [
+                    'id' => $membership->id,
+                    'membership_status' => $membership->membership_status,
+                    'invited_at' => $membership->invited_at,
+                    'joined_at' => $membership->joined_at,
+
+                    'user' => [
+                        'id' => $membership->user->id,
+                        'name' => $membership->user->name,
+                        'email' => $membership->user->email,
+                    ],
+
+                    'inviter' => $membership->inviter ? [
+                        'id' => $membership->inviter->id,
+                        'name' => $membership->inviter->name,
+                        'email' => $membership->inviter->email,
+                    ] : null,
+
+                    'roles' => $membership->roles->map(function ($role) {
+                        return [
+                            'id' => $role->id,
+                            'name' => $role->name,
+                            'slug' => $role->slug,
+                        ];
+                    })->values(),
+                ];
+            })->values(),
+
+            'meta' => [
+                'current_page' => $members->currentPage(),
+                'last_page' => $members->lastPage(),
+                'per_page' => $members->perPage(),
+                'total' => $members->total(),
+            ],
+        ]);
+    }
+    /**
+     * Invite an existing user to join a company.
+     */
+    public function store(
+        StoreCompanyMemberRequest $request,
+        Company $company,
+        CompanyInvitationService $invitationService
+    ): JsonResponse {
+
+        $membership = $invitationService->invite(
+            $request->user(),
+            $company,
+            $request->validated()
+        );
+
+        return response()->json([
+            'message' => 'Company invitation created successfully.',
+            'data' => [
+                'id' => $membership->id,
+                'company_id' => $membership->company_id,
+                'user' => [
+                    'id' => $membership->user->id,
+                    'name' => $membership->user->name,
+                    'email' => $membership->user->email,
+                ],
+                'membership_status' => $membership->membership_status,
+                'invited_by' => $membership->invited_by,
+                'invited_at' => $membership->invited_at,
+                'roles' => $membership->roles->map(function ($role) {
+                    return [
+                        'id' => $role->id,
+                        'name' => $role->name,
+                        'slug' => $role->slug,
+                    ];
+                }),
+            ],
+        ], 201);
+    }
+
+    public function accept(
+        \Illuminate\Http\Request $request,
+        Company $company,
+        string $membership,
+        CompanyInvitationService $invitationService
+    ): JsonResponse {
+        $acceptedMembership = $invitationService->accept(
+            $request->user(),
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company invitation accepted successfully.',
+            'data' => [
+                'id' => $acceptedMembership->id,
+                'company_id' => $acceptedMembership->company_id,
+                'membership_status' => $acceptedMembership->membership_status,
+                'joined_at' => $acceptedMembership->joined_at,
+            ],
+        ]);
+    }
+    
+    public function revokeInvitation(
+        RevokeCompanyInvitationRequest $request,
+        Company $company,
+        string $membership,
+        CompanyInvitationService $invitationService
+    ): JsonResponse {
+        $invitationService->revoke($company, $membership);
+
+        return response()->json([
+            'message' => 'Company invitation revoked successfully.',
+        ]);
+    }
+
+    /**
+     * Update the roles assigned to a company member.
+     */
+    public function updateRoles(
+        UpdateCompanyMemberRolesRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberRoleService $roleService
+    ): JsonResponse {
+        $updatedMembership = $roleService->updateRoles(
+            $company,
+            $membership,
+            $request->validated('role_ids')
+        );
+
+        return response()->json([
+            'message' => 'Company member roles updated successfully.',
+            'data' => [
+                'membership_id' => $updatedMembership->id,
+                'company_id' => $updatedMembership->company_id,
+                'roles' => $updatedMembership->roles->map(function ($role) {
+                    return [
+                        'id' => $role->id,
+                        'name' => $role->name,
+                        'slug' => $role->slug,
+                    ];
+                })->values(),
+            ],
+        ]);
+    }
+
+    /**
+     * Suspend an active company member.
+     */
+    public function suspend(
+        SuspendCompanyMemberRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberStatusService $statusService
+    ): JsonResponse {
+        $suspendedMembership = $statusService->suspend(
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company member suspended successfully.',
+            'data' => [
+                'membership_id' => $suspendedMembership->id,
+                'company_id' => $suspendedMembership->company_id,
+                'membership_status' => $suspendedMembership->membership_status,
+            ],
+        ]);
+    }
+
+    /**
+     * Reactivate a suspended company member.
+     */
+    public function reactivate(
+        ReactivateCompanyMemberRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberStatusService $statusService
+    ): JsonResponse {
+        $reactivatedMembership = $statusService->reactivate(
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company member reactivated successfully.',
+            'data' => [
+                'membership_id' => $reactivatedMembership->id,
+                'company_id' => $reactivatedMembership->company_id,
+                'membership_status' => $reactivatedMembership->membership_status,
+            ],
+        ]);
+    }
+
+    /**
+     * Permanently remove a company member.
+     */
+    public function destroy(
+        RemoveCompanyMemberRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberRemovalService $removalService
+    ): JsonResponse {
+        $removalService->remove(
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company member permanently removed successfully.',
+        ]);
+    }
+    
+}
+
+
+==================================================
+FILE: app/Http/Requests/Api/V1/StoreCompanyMemberRequest.php
+==================================================
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use App\Models\Company;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreCompanyMemberRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        $company = $this->route('company');
+
+        return $company instanceof Company
+            && $this->user()?->can('inviteMembers', $company);
+    }
+
+    public function rules(): array
+    {
+        $company = $this->route('company');
+
+        return [
+            'email' => [
+                'required',
+                'email',
+                'exists:users,email',
+            ],
+
+            'role_id' => [
+                'required',
+                'uuid',
+                Rule::exists('roles', 'id')
+                    ->where('company_id', $company->id)
+                    ->where('scope', 'company')
+                    ->whereNull('project_id')
+                    ->where('is_active', true),
+            ],
+        ];
+    }
+}
+
+
+==================================================
+FILE: app/Services/Company/CompanyInvitationService.php
+==================================================
+<?php
+
+namespace App\Services\Company;
+
+use App\Models\Company;
+use App\Models\CompanyMembership;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class CompanyInvitationService
+{
+    public function invite(
+        User $inviter,
+        Company $company,
+        array $data
+    ): CompanyMembership {
+
+        return DB::transaction(function () use (
+            $inviter,
+            $company,
+            $data
+        ) {
+            // Find the user being invited.
+            $invitee = User::where('email', $data['email'])
+                ->firstOrFail();
+
+            // Prevent duplicate memberships and invitations.
+            $existingMembership = CompanyMembership::where(
+                'company_id',
+                $company->id
+            )
+                ->where('user_id', $invitee->id)
+                ->exists();
+
+            if ($existingMembership) {
+                abort(409, 'This user already has a membership or invitation.');
+            }
+
+            // Create the pending membership.
+            $membership = CompanyMembership::create([
+                'company_id' => $company->id,
+                'user_id' => $invitee->id,
+                'membership_status' => 'pending',
+                'invited_by' => $inviter->id,
+                'invited_at' => now(),
+            ]);
+
+            // Assign the selected company role.
+            $membership->roles()->attach(
+                $data['role_id'],
+                [
+                    'company_id' => $company->id,
+                ]
+            );
+
+            return $membership->load([
+                'user',
+                'inviter',
+                'roles',
+            ]);
+        });
+    }
+
+    public function accept(
+        User $user,
+        Company $company,
+        string $membershipId
+    ): CompanyMembership {
+        return DB::transaction(function () use (
+            $user,
+            $company,
+            $membershipId
+        ) {
+            $membership = CompanyMembership::where('id', $membershipId)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($membership->user_id !== $user->id) {
+                abort(403, 'You cannot accept another user\'s invitation.');
+            }
+
+            if ($membership->membership_status !== 'pending') {
+                abort(409, 'This invitation is no longer pending.');
+            }
+
+            $membership->membership_status = 'active';
+            $membership->joined_at = now();
+            $membership->save();
+
+            return $membership->fresh();
+        });
+    }
+
+    public function revoke(
+        Company $company,
+        string $membershipId
+    ): void {
+        DB::transaction(function () use ($company, $membershipId) {
+            $membership = CompanyMembership::where('id', $membershipId)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($membership->membership_status !== 'pending') {
+                abort(409, 'Only pending invitations can be revoked.');
+            }
+
+            $membership->delete();
+        });
+    }
+
+
+}
+
+
+==================================================
+FILE: app/Policies/ProjectPolicy.php
+==================================================
+<?php
+
+namespace App\Policies;
+
+use App\Models\Project;
+use App\Models\User;
+use App\Services\Authorization\PermissionService;
+use App\Models\Company;
+
+class ProjectPolicy
+{
+    public function __construct(
+        protected PermissionService $permissionService
+    ) {}
+
+    /**
+     * Determine whether the user can view projects.
+     */
+    public function viewAny(User $user): bool
+    {
+        return true;
+    }
+
+    /**
+     * Determine whether the user can view a project.
+     */
+    public function view(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.view'
+        );
+    }
+
+
+    /**
+     * Determine whether the user can create a project
+     * within a particular company.
+     */
+    public function create(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'projects.create'
+        );
+    }
+
+    /**
+     * Determine whether the user can update a project.
+     */
+    public function update(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.update'
+        );
+    }
+
+    /**
+     * Determine whether the user can delete a project.
+     */
+    public function delete(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.delete'
+        );
+    }
+
+    /**
+     * Determine whether the user can restore a project.
+     */
+    public function restore(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.restore'
+        );
+    }
+
+    /**
+     * Determine whether the user can permanently delete a project.
+     */
+    public function forceDelete(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.force-delete'
+        );
+    }
+
+
+
+    /**
+     * Determine whether the user can view project members.
+     */
+    public function viewMembers(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.view'
+        );
+    }
+
+    /**
+     * Determine whether the user can invite project members.
+     */
+    public function inviteMembers(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.invite'
+        );
+    }
+
+    /**
+     * Determine whether the user can revoke project invitations.
+     */
+    public function revokeInvitations(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.remove'
+        );
+    }
+}
+
+
+==================================================
+FILE: app/Models/Project.php
+==================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+
+class Project extends Model
+{
+    use HasFactory, HasUuids, SoftDeletes;
+
+    protected $fillable = [
+        'company_id',
+        'created_by',
+        'name',
+        'code',
+        'description',
+        'project_type',
+        'client_name',
+        'location',
+        'country_code',
+        'currency',
+        'status',
+        'start_date',
+        'expected_end_date',
+        'actual_end_date',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'date',
+            'expected_end_date' => 'date',
+            'actual_end_date' => 'date',
+        ];
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(ProjectMembership::class);
+    }
+
+    public function users()
+    {
+        return $this->belongsToMany(
+            User::class,
+            'project_memberships'
+        )
+            ->withPivot([
+                'id',
+                'company_id',
+                'company_membership_id',
+                'membership_status',
+                'invited_by',
+                'invited_at',
+                'joined_at',
+            ])
+            ->withTimestamps();
+    }
+
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class);
+    }
+}
+
+
+==================================================
+FILE: app/Models/ProjectMembership.php
+==================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+class ProjectMembership extends Model
+{
+    use HasUuids;
+
+    protected $fillable = [
+        'project_id',
+        'company_id',
+        'user_id',
+        'company_membership_id',
+        'membership_status',
+        'invited_by',
+        'invited_at',
+        'joined_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'invited_at' => 'datetime',
+            'joined_at' => 'datetime',
+        ];
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function companyMembership(): BelongsTo
+    {
+        return $this->belongsTo(CompanyMembership::class);
+    }
+
+    public function inviter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_by');
+    }
+
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Role::class,
+            'project_membership_roles',
+            'project_membership_id',
+            'role_id'
+        )
+            ->withPivot([
+                'project_id',
+                'company_id',
+            ])
+            ->withTimestamps();
+    }
+}
+
+
+==================================================
+FILE: tests/Feature/CompanyInvitationTest.php
+==================================================
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\CompanyMembership;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CompanyInvitationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createCompany(User $user): Company
+    {
+        return Company::create([
+            'name' => 'ICEP Construction',
+            'slug' => 'icep-construction',
+            'country_code' => 'RW',
+            'default_currency' => 'RWF',
+            'timezone' => 'Africa/Kigali',
+            'status' => 'active',
+            'created_by' => $user->id,
+        ]);
+    }
+
+    private function grantInvitationPermission(
+        User $user,
+        Company $company
+    ): void {
+        $membership = CompanyMembership::create([
+            'company_id' => $company->id,
+            'user_id' => $user->id,
+            'membership_status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $permission = Permission::create([
+            'name' => 'Invite Company Members',
+            'slug' => 'companies.members.invite',
+            'module' => 'companies',
+            'is_active' => true,
+        ]);
+
+        $role = Role::create([
+            'company_id' => $company->id,
+            'name' => 'Company Manager',
+            'slug' => 'company-manager',
+            'scope' => 'company',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
+        $role->permissions()->attach($permission->id);
+
+        $membership->roles()->attach($role->id, [
+            'company_id' => $company->id,
+        ]);
+    }
+
+    private function createCompanyRole(Company $company): Role
+    {
+        return Role::create([
+            'company_id' => $company->id,
+            'name' => 'Engineer',
+            'slug' => 'engineer',
+            'description' => 'Company engineer.',
+            'scope' => 'company',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_authorized_user_can_invite_existing_user(): void
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        $this->grantInvitationPermission($owner, $company);
+
+        $role = $this->createCompanyRole($company);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson(
+            "/api/v1/companies/{$company->id}/members",
+            [
+                'email' => $invitee->email,
+                'role_id' => $role->id,
+            ]
+        );
+
+        $response->assertCreated()
+            ->assertJsonPath(
+                'data.membership_status',
+                'pending'
+            );
+
+        $this->assertDatabaseHas('company_memberships', [
+            'company_id' => $company->id,
+            'user_id' => $invitee->id,
+            'membership_status' => 'pending',
+            'invited_by' => $owner->id,
+        ]);
+
+        $membership = CompanyMembership::where(
+            'company_id',
+            $company->id
+        )->where('user_id', $invitee->id)->firstOrFail();
+
+        $this->assertNotNull($membership->invited_at);
+
+        $this->assertDatabaseHas('company_membership_roles', [
+            'company_membership_id' => $membership->id,
+            'role_id' => $role->id,
+            'company_id' => $company->id,
+        ]);
+    }
+
+    public function test_user_without_invitation_permission_cannot_invite(): void
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        CompanyMembership::create([
+            'company_id' => $company->id,
+            'user_id' => $owner->id,
+            'membership_status' => 'active',
+        ]);
+
+        $role = $this->createCompanyRole($company);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson(
+            "/api/v1/companies/{$company->id}/members",
+            [
+                'email' => $invitee->email,
+                'role_id' => $role->id,
+            ]
+        );
+
+        $response->assertForbidden();
+
+        $this->assertDatabaseMissing('company_memberships', [
+            'company_id' => $company->id,
+            'user_id' => $invitee->id,
+        ]);
+    }
+
+    public function test_invitation_requires_an_existing_user(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        $this->grantInvitationPermission($owner, $company);
+
+        $role = $this->createCompanyRole($company);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson(
+            "/api/v1/companies/{$company->id}/members",
+            [
+                'email' => 'unknown@example.com',
+                'role_id' => $role->id,
+            ]
+        );
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
+    public function test_role_from_another_company_cannot_be_assigned(): void
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        $anotherOwner = User::factory()->create();
+
+        $anotherCompany = Company::create([
+            'name' => 'Another Company',
+            'slug' => 'another-company',
+            'country_code' => 'UG',
+            'default_currency' => 'UGX',
+            'created_by' => $anotherOwner->id,
+        ]);
+
+        $this->grantInvitationPermission($owner, $company);
+
+        $foreignRole = $this->createCompanyRole($anotherCompany);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson(
+            "/api/v1/companies/{$company->id}/members",
+            [
+                'email' => $invitee->email,
+                'role_id' => $foreignRole->id,
+            ]
+        );
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('role_id');
+
+        $this->assertDatabaseMissing('company_memberships', [
+            'company_id' => $company->id,
+            'user_id' => $invitee->id,
+        ]);
+    }
+
+    public function test_duplicate_membership_cannot_be_invited(): void
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        $this->grantInvitationPermission($owner, $company);
+
+        $role = $this->createCompanyRole($company);
+
+        CompanyMembership::create([
+            'company_id' => $company->id,
+            'user_id' => $invitee->id,
+            'membership_status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson(
+            "/api/v1/companies/{$company->id}/members",
+            [
+                'email' => $invitee->email,
+                'role_id' => $role->id,
+            ]
+        );
+
+        $response->assertStatus(409);
+    }
+
+    public function test_unauthenticated_user_cannot_invite_members(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        $this->postJson(
+            "/api/v1/companies/{$company->id}/members",
+            [
+                'email' => 'member@example.com',
+                'role_id' => '00000000-0000-0000-0000-000000000000',
+            ]
+        )->assertUnauthorized();
+    }
+}
+
+
+==================================================
+FILE: tests/Feature/ProjectMemberListingTest.php
+==================================================
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\CompanyMembership;
+use App\Models\Permission;
+use App\Models\Project;
+use App\Models\ProjectMembership;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ProjectMemberListingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createCompany(User $user): Company
+    {
+        return Company::create([
+            'name' => 'ICEP Construction',
+            'slug' => 'icep-construction-' . uniqid(),
+            'country_code' => 'RW',
+            'default_currency' => 'RWF',
+            'status' => 'active',
+            'created_by' => $user->id,
+        ]);
+    }
+
+    private function createProject(
+        Company $company,
+        User $creator
+    ): Project {
+        return Project::create([
+            'company_id' => $company->id,
+            'created_by' => $creator->id,
+            'name' => 'Kigali Office Construction',
+            'code' => 'PRJ-' . uniqid(),
+            'project_type' => 'Commercial',
+            'country_code' => 'RW',
+            'currency' => 'RWF',
+            'status' => 'active',
+        ]);
+    }
+
+    private function createCompanyMembership(
+        Company $company,
+        User $user
+    ): CompanyMembership {
+        return CompanyMembership::create([
+            'company_id' => $company->id,
+            'user_id' => $user->id,
+            'membership_status' => 'active',
+            'joined_at' => now(),
+        ]);
+    }
+
+    private function createProjectMember(
+        Project $project,
+        Company $company,
+        User $user,
+        string $status = 'active'
+    ): ProjectMembership {
+        $companyMembership = CompanyMembership::where(
+            'company_id',
+            $company->id
+        )->where('user_id', $user->id)->first();
+
+        if (!$companyMembership) {
+            $companyMembership = $this->createCompanyMembership(
+                $company,
+                $user
+            );
+        }
+
+        return ProjectMembership::create([
+            'project_id' => $project->id,
+            'company_id' => $company->id,
+            'user_id' => $user->id,
+            'company_membership_id' => $companyMembership->id,
+            'membership_status' => $status,
+            'invited_at' => $status === 'pending' ? now() : null,
+            'joined_at' => $status === 'active' ? now() : null,
+        ]);
+    }
+
+    private function grantViewPermission(
+        Project $project,
+        Company $company,
+        User $user
+    ): void {
+        $companyMembership = $this->createCompanyMembership(
+            $company,
+            $user
+        );
+
+        $projectMembership = $this->createProjectMember(
+            $project,
+            $company,
+            $user
+        );
+
+        $permission = Permission::firstOrCreate(
+            ['slug' => 'projects.members.view'],
+            [
+                'name' => 'View Project Members',
+                'module' => 'projects',
+                'is_active' => true,
+            ]
+        );
+
+        $role = Role::create([
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+            'name' => 'Project Manager',
+            'slug' => 'project-manager-' . uniqid(),
+            'scope' => 'project',
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
+        $role->permissions()->attach($permission->id);
+
+        $projectMembership->roles()->attach($role->id, [
+            'project_id' => $project->id,
+            'company_id' => $company->id,
+        ]);
+    }
+
+    public function test_authorized_user_can_list_project_members(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->grantViewPermission($project, $company, $owner);
+
+        $john = User::factory()->create([
+            'name' => 'John Engineer',
+            'email' => 'john@example.com',
+        ]);
+
+        $mary = User::factory()->create([
+            'name' => 'Mary Architect',
+            'email' => 'mary@example.com',
+        ]);
+
+        $this->createProjectMember($project, $company, $john);
+        $this->createProjectMember($project, $company, $mary, 'pending');
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members"
+        );
+
+        $response->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonFragment([
+                'name' => 'John Engineer',
+                'email' => 'john@example.com',
+            ])
+            ->assertJsonFragment([
+                'name' => 'Mary Architect',
+                'email' => 'mary@example.com',
+            ]);
+    }
+
+    public function test_project_members_can_be_filtered_by_status(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->grantViewPermission($project, $company, $owner);
+
+        $active = User::factory()->create([
+            'name' => 'Active Engineer',
+        ]);
+
+        $pending = User::factory()->create([
+            'name' => 'Pending Engineer',
+        ]);
+
+        $this->createProjectMember($project, $company, $active, 'active');
+        $this->createProjectMember($project, $company, $pending, 'pending');
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members?status=pending"
+        );
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonFragment([
+                'name' => 'Pending Engineer',
+            ])
+            ->assertJsonMissing([
+                'name' => 'Active Engineer',
+            ]);
+    }
+
+    public function test_project_members_can_be_searched_by_name_or_email(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->grantViewPermission($project, $company, $owner);
+
+        $john = User::factory()->create([
+            'name' => 'John Engineer',
+            'email' => 'john@example.com',
+        ]);
+
+        $mary = User::factory()->create([
+            'name' => 'Mary Architect',
+            'email' => 'mary@example.com',
+        ]);
+
+        $this->createProjectMember($project, $company, $john);
+        $this->createProjectMember($project, $company, $mary);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members?search=john"
+        );
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonFragment([
+                'name' => 'John Engineer',
+            ]);
+    }
+
+    public function test_user_without_view_permission_cannot_list_project_members(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->createProjectMember($project, $company, $owner);
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members"
+        )->assertForbidden();
+    }
+
+    public function test_unauthenticated_user_cannot_list_project_members(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members"
+        )->assertUnauthorized();
+    }
+
+    public function test_members_from_another_project_are_not_returned(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+
+        $projectA = $this->createProject($company, $owner);
+        $projectB = $this->createProject($company, $owner);
+
+        $this->grantViewPermission($projectA, $company, $owner);
+
+        $external = User::factory()->create([
+            'name' => 'External Engineer',
+            'email' => 'external@example.com',
+        ]);
+
+        $this->createProjectMember($projectB, $company, $external);
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$projectA->id}/members"
+        );
+
+        $response->assertOk()
+            ->assertJsonMissing([
+                'name' => 'External Engineer',
+            ]);
+    }
+
+    public function test_project_members_are_paginated(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->grantViewPermission($project, $company, $owner);
+
+        for ($i = 1; $i <= 20; $i++) {
+            $user = User::factory()->create();
+
+            $this->createProjectMember($project, $company, $user);
+        }
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members?per_page=10"
+        );
+
+        $response->assertOk()
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.total', 21)
+            ->assertJsonPath('meta.last_page', 3);
+    }
+
+    public function test_project_cannot_be_accessed_through_wrong_company(): void
+    {
+        $owner = User::factory()->create();
+
+        $companyA = $this->createCompany($owner);
+
+        $companyB = Company::create([
+            'name' => 'Another Company',
+            'slug' => 'another-company-' . uniqid(),
+            'country_code' => 'UG',
+            'default_currency' => 'UGX',
+            'status' => 'active',
+            'created_by' => $owner->id,
+        ]);
+
+        $project = $this->createProject($companyB, $owner);
+
+        $this->grantViewPermission($project, $companyB, $owner);
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson(
+            "/api/v1/companies/{$companyA->id}/projects/{$project->id}/members"
+        )->assertForbidden();
+    }
+}
+
+
+==================================================
+FILE: routes/api.php
+==================================================
+<?php
+
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\ProjectController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\V1\ContextController;
+use App\Http\Controllers\Api\V1\CompanyMemberController;
+
+Route::prefix('v1')->group(function () {
+
+    // Public authentication routes
+    Route::prefix('auth')->group(function () {
+        Route::post('/register', [AuthController::class, 'register'])
+            ->middleware('throttle:6,1')
+            ->name('api.v1.auth.register');
+
+        Route::post('/login', [AuthController::class, 'login'])
+            ->middleware('throttle:6,1')
+            ->name('api.v1.auth.login');
+    });
+
+    // Protected API routes
+    Route::middleware('auth:sanctum')->group(function () {
+
+        // Authentication
+        Route::get('/auth/me', [AuthController::class, 'me'])
+            ->name('api.v1.auth.me');
+
+        Route::post('/auth/logout', [AuthController::class, 'logout'])
+            ->name('api.v1.auth.logout');
+
+
+            // Company management
+        Route::get('/companies', [CompanyController::class, 'index'])
+            ->name('api.v1.companies.index');
+        
+        Route::post('/companies', [CompanyController::class, 'store'])
+            ->name('api.v1.companies.store');
+
+        Route::get('/companies/{company}', [CompanyController::class, 'show'])
+            ->name('api.v1.companies.show');
+
+        Route::put('/companies/{company}', [CompanyController::class, 'update'])
+            ->name('api.v1.companies.update');
+
+        Route::patch('/companies/{company}', [CompanyController::class, 'update'])
+            ->name('api.v1.companies.patch');
+
+
+        // Project management
+        Route::get(
+            '/companies/{company}/projects',
+            [ProjectController::class, 'index']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.index');
+
+        Route::post(
+            '/companies/{company}/projects',
+            [ProjectController::class, 'store']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.store');
+
+        Route::get(
+            '/companies/{company}/projects/{project}/members',
+            [ProjectController::class, 'members']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.members.index');
+
+
+        // Context
+        Route::get('/context', [ContextController::class, 'show'])
+            ->middleware('icep.context')
+            ->name('api.v1.context.show');
+
+        Route::put('/context/company', [ContextController::class, 'selectCompany'])
+            ->name('api.v1.context.company.select');
+
+        Route::put('/context/project', [ContextController::class, 'selectProject'])
+            ->name('api.v1.context.project.select');
+        
+
+        // Company member management
+        Route::get(
+            '/companies/{company}/members',
+            [CompanyMemberController::class, 'index']
+        )->name('api.v1.companies.members.index');
+
+        Route::post(
+            '/companies/{company}/members',
+            [CompanyMemberController::class, 'store']
+        )->name('api.v1.companies.members.store');
+    
+        Route::post(
+            '/companies/{company}/members/{membership}/accept',
+            [CompanyMemberController::class, 'accept']
+        )->name('api.v1.companies.members.accept');
+
+        Route::delete(
+            '/companies/{company}/members/{membership}/invitation',
+            [CompanyMemberController::class, 'revokeInvitation']
+        )->name('api.v1.companies.members.invitation.revoke');
+
+
+        Route::put(
+            '/companies/{company}/members/{membership}/roles',
+            [CompanyMemberController::class, 'updateRoles']
+        )->name('api.v1.companies.members.roles.update');
+
+
+        // Suspend a company member
+        Route::patch(
+            '/companies/{company}/members/{membership}/suspend',
+            [CompanyMemberController::class, 'suspend']
+        )->name('api.v1.companies.members.suspend');
+
+
+        // Reactivate a suspended company member
+        Route::patch(
+            '/companies/{company}/members/{membership}/reactivate',
+            [CompanyMemberController::class, 'reactivate']
+        )->name('api.v1.companies.members.reactivate');
+
+
+        // Permanently remove a company member
+        Route::delete(
+            '/companies/{company}/members/{membership}',
+            [CompanyMemberController::class, 'destroy']
+        )->name('api.v1.companies.members.destroy');
+
+    });
+
+});
