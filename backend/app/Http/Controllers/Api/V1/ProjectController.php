@@ -171,7 +171,31 @@ class ProjectController extends Controller
         ]);
     }
 
+    public function inviteMember(
+    StoreProjectMemberRequest $request,
+    Company $company,
+    Project $project,
+    ProjectInvitationService $invitationService
+): JsonResponse {
+    $membership = $invitationService->invite(
+        $request->user(),
+        $company,
+        $project,
+        $request->validated()
+    );
+
+    return response()->json([
+        'message' => 'Project member invitation sent successfully.',
+        'data' => [
+            'id' => $membership->id,
+            'membership_status' => $membership->membership_status,
+            'invited_at' => $membership->invited_at,
+            'user' => $membership->user,
+            'inviter' => $membership->inviter,
+            'roles' => $membership->roles,
+        ],
+    ], 201);
+}
 
 
-    
 }
