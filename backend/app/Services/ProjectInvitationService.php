@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Company;
+use App\Models\Project;
+use App\Models\ProjectMembership;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ProjectInvitationService
+{
+    public function invite(
+        User $inviter,
+        Company $company,
+        Project $project,
+        array $data
+    ): ProjectMembership {
+        return DB::transaction(function () use (
+            $inviter,
+            $company,
+            $project,
+            $data
+        ) {
+            $companyMembership = $company->memberships()
+                ->where('user_id', $data['user_id'] ?? User::where(
+                    'email',
+                    $data['email']
+                )->value('id'))
+                ->where('membership_status', 'active')
+                ->first();
+
+            if (! $companyMembership) {
+                throw ValidationException::withMessages([
+                    'email' => [
+                        'The selected user must be an active member of this company.',
+                    ],
+                ]);
+            }
+
+            $user = $companyMembership->user;
+
+            $existingMembership = ProjectMembership::where(
+                'project_id',
+                $project->id
+            )
+                ->where('user_id', $user->id)
+                ->exists();
+
+            if ($existingMembership) {
+                abort(409, 'This user already has a membership in this project.');
+            }
+
+            $roles = Role::whereIn('id', $data['role_ids'])
+                ->where('company_id', $company->id)
+                ->where('project_id', $project->id)
+                ->where('scope', 'project')
+                ->where('is_active', true)
+                ->get();
+
+            if ($roles->count() !== count(array_unique($data['role_ids']))) {
+                throw ValidationException::withMessages([
+                    'role_ids' => [
+                        'One or more selected roles are invalid for this project.',
+                    ],
+                ]);
+            }
+
+            $membership = ProjectMembership::create([
+                'project_id' => $project->id,
+                'company_id' => $company->id,
+                'user_id' => $user->id,
+                'company_membership_id' => $companyMembership->id,
+                'membership_status' => 'pending',
+                'invited_by' => $inviter->id,
+                'invited_at' => now(),
+            ]);
+
+            foreach ($roles as $role) {
+                $membership->roles()->attach($role->id, [
+                    'project_id' => $project->id,
+                    'company_id' => $company->id,
+                ]);
+            }
+
+            return $membership->load([
+                'user:id,name,email',
+                'inviter:id,name,email',
+                'roles:id,name,slug',
+            ]);
+        });
+    }
+}
