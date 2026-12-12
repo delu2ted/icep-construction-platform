@@ -247,5 +247,24 @@ class CompanyMemberController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Permanently remove a company member.
+     */
+    public function destroy(
+        RemoveCompanyMemberRequest $request,
+        Company $company,
+        string $membership,
+        CompanyMemberRemovalService $removalService
+    ): JsonResponse {
+        $removalService->remove(
+            $company,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Company member permanently removed successfully.',
+        ]);
+    }
     
 }
