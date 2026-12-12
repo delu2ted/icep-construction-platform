@@ -70,6 +70,11 @@ Route::prefix('v1')->group(function () {
             ->middleware('company.member')
             ->name('api.v1.companies.projects.members.index');
 
+        Route::post(
+            '/companies/{company}/projects/{project}/members',
+            [ProjectController::class, 'inviteMember']
+        );
+
 
         // Context
         Route::get('/context', [ContextController::class, 'show'])
