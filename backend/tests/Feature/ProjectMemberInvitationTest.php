@@ -364,7 +364,7 @@ class ProjectMemberInvitationTest extends TestCase
                 'role_ids' => [$foreignRole->id],
             ]
         )->assertUnprocessable()
-            ->assertJsonValidationErrors('role_ids');
+            ->assertJsonValidationErrors('role_ids.0');
     }
 
     public function test_unauthenticated_user_cannot_invite_project_members(): void
