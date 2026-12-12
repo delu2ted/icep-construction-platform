@@ -605,7 +605,7 @@ class ProjectMemberStatusTest extends TestCase
         ]);
 
         $this->assertTrue(
-            app(\App\Services\PermissionService::class)
+            app(\App\Services\Authorization\PermissionService::class)
                 ->userCanInProject($member, $project, 'projects.view')
         );
     }
