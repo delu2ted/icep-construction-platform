@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Services\Project\ProjectSetupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Http\Requests\Api\V1\ListProjectMembersRequest;
 
 class ProjectController extends Controller
 {
