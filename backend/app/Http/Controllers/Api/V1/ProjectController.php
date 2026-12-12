@@ -18,6 +18,7 @@ use App\Services\Project\ProjectMemberRoleService;
 use App\Http\Requests\Api\V1\SuspendProjectMemberRequest;
 use App\Http\Requests\Api\V1\ReactivateProjectMemberRequest;
 use App\Services\Project\ProjectMemberStatusService;
+use App\Http\Requests\Api\V1\UpdateProjectRequest;
 
 
 class ProjectController extends Controller
