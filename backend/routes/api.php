@@ -85,6 +85,11 @@ Route::prefix('v1')->group(function () {
             [ProjectController::class, 'revokeInvitation']
         )->name('api.v1.companies.projects.members.revoke-invitation');
 
+        Route::put(
+            '/companies/{company}/projects/{project}/members/{membership}/roles',
+            [ProjectController::class, 'updateMemberRoles']
+        )->name('api.v1.companies.projects.members.roles.update');
+
 
         // Context
         Route::get('/context', [ContextController::class, 'show'])
