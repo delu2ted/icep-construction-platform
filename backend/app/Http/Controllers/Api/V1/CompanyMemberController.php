@@ -14,6 +14,8 @@ use App\Services\Company\CompanyMemberRoleService;
 use App\Http\Requests\Api\V1\SuspendCompanyMemberRequest;
 use App\Http\Requests\Api\V1\ReactivateCompanyMemberRequest;
 use App\Services\Company\CompanyMemberStatusService;
+use App\Http\Requests\Api\V1\RemoveCompanyMemberRequest;
+use App\Services\Company\CompanyMemberRemovalService;
 
 class CompanyMemberController extends Controller
 {
