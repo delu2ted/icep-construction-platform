@@ -308,4 +308,31 @@ class ProjectController extends Controller
         ]);
     }
 
+    /**
+     * Reactivate a suspended project member.
+     */
+    public function reactivateMember(
+        ReactivateProjectMemberRequest $request,
+        Company $company,
+        Project $project,
+        string $membership,
+        ProjectMemberStatusService $statusService
+    ): JsonResponse {
+        $reactivatedMembership = $statusService->reactivate(
+            $company,
+            $project,
+            $membership
+        );
+
+        return response()->json([
+            'message' => 'Project member reactivated successfully.',
+            'data' => [
+                'membership_id' => $reactivatedMembership->id,
+                'project_id' => $reactivatedMembership->project_id,
+                'company_id' => $reactivatedMembership->company_id,
+                'membership_status' => $reactivatedMembership->membership_status,
+            ],
+        ]);
+    }
+
 }
