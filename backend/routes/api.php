@@ -90,6 +90,16 @@ Route::prefix('v1')->group(function () {
             [ProjectController::class, 'updateMemberRoles']
         )->name('api.v1.companies.projects.members.roles.update');
 
+        Route::patch(
+            '/companies/{company}/projects/{project}/members/{membership}/suspend',
+            [ProjectController::class, 'suspendMember']
+        )->name('api.v1.companies.projects.members.suspend');
+
+        Route::patch(
+            '/companies/{company}/projects/{project}/members/{membership}/reactivate',
+            [ProjectController::class, 'reactivateMember']
+        )->name('api.v1.companies.projects.members.reactivate');
+
 
         // Context
         Route::get('/context', [ContextController::class, 'show'])
