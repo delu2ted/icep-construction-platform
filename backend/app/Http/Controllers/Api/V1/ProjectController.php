@@ -13,6 +13,8 @@ use App\Http\Requests\Api\V1\ListProjectMembersRequest;
 use App\Http\Requests\Api\V1\StoreProjectMemberRequest;
 use App\Services\ProjectInvitationService;
 use App\Http\Requests\Api\V1\RevokeProjectInvitationRequest;
+use App\Http\Requests\Api\V1\UpdateProjectMemberRolesRequest;
+use App\Services\Project\ProjectMemberRoleService;
 
 
 class ProjectController extends Controller
