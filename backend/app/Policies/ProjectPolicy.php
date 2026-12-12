@@ -95,17 +95,7 @@ class ProjectPolicy
         );
     }
 
-    /**
-     * Determine whether the user can create projects in a company.
-     */
-    public function create(User $user, Company $company): bool
-    {
-        return $this->permissionService->userCanInCompany(
-            $user,
-            $company,
-            'projects.create'
-        );
-    }
+
 
     /**
      * Determine whether the user can view project members.
