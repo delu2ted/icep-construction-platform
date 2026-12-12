@@ -75,6 +75,11 @@ Route::prefix('v1')->group(function () {
             [ProjectController::class, 'inviteMember']
         );
 
+        Route::post(
+            '/companies/{company}/projects/{project}/members/{membership}/accept',
+            [ProjectController::class, 'acceptInvitation']
+        )->name('api.v1.companies.projects.members.accept');
+
 
         // Context
         Route::get('/context', [ContextController::class, 'show'])
