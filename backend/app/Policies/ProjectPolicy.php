@@ -94,4 +94,52 @@ class ProjectPolicy
             'projects.force-delete'
         );
     }
+
+    /**
+     * Determine whether the user can create projects in a company.
+     */
+    public function create(User $user, Company $company): bool
+    {
+        return $this->permissionService->userCanInCompany(
+            $user,
+            $company,
+            'projects.create'
+        );
+    }
+
+    /**
+     * Determine whether the user can view project members.
+     */
+    public function viewMembers(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.view'
+        );
+    }
+
+    /**
+     * Determine whether the user can invite project members.
+     */
+    public function inviteMembers(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.invite'
+        );
+    }
+
+    /**
+     * Determine whether the user can revoke project invitations.
+     */
+    public function revokeInvitations(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.members.remove'
+        );
+    }
 }
