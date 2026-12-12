@@ -92,4 +92,38 @@ class ProjectInvitationService
             ]);
         });
     }
+
+    public function accept(
+        User $user,
+        Company $company,
+        Project $project,
+        string $membershipId
+    ): ProjectMembership {
+        return DB::transaction(function () use (
+            $user,
+            $company,
+            $project,
+            $membershipId
+        ) {
+            $membership = ProjectMembership::where('id', $membershipId)
+                ->where('company_id', $company->id)
+                ->where('project_id', $project->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($membership->user_id !== $user->id) {
+                abort(403, 'You cannot accept another user\'s invitation.');
+            }
+
+            if ($membership->membership_status !== 'pending') {
+                abort(409, 'This invitation is no longer pending.');
+            }
+
+            $membership->membership_status = 'active';
+            $membership->joined_at = now();
+            $membership->save();
+
+            return $membership->fresh();
+        });
+    }
 }
