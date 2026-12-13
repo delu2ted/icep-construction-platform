@@ -172,6 +172,35 @@ class ProjectController extends Controller
     }
 
     /**
+     * Archive a completed or cancelled project.
+     */
+    public function archive(
+        Request $request,
+        Company $company,
+        Project $project,
+        ProjectArchivingService $archivingService
+    ): JsonResponse {
+        $this->authorize('archive', $project);
+
+        $archivedProject = $archivingService->archive(
+            $project,
+            $request->user()
+        );
+
+        return response()->json([
+            'message' => 'Project archived successfully.',
+            'data' => [
+                'id' => $archivedProject->id,
+                'name' => $archivedProject->name,
+                'code' => $archivedProject->code,
+                'status' => $archivedProject->status,
+                'archived_at' => $archivedProject->archived_at,
+                'archived_by' => $archivedProject->archived_by,
+            ],
+        ]);
+    }
+
+    /**
      * List members of a project.
      */
     public function members(
