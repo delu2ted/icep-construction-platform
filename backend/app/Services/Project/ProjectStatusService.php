@@ -3,6 +3,7 @@
 namespace App\Services\Project;
 
 use App\Models\Project;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ProjectStatusService
@@ -19,38 +20,51 @@ class ProjectStatusService
         Project $project,
         string $newStatus
     ): Project {
-        $currentStatus = $project->status;
+        return DB::transaction(function () use ($project, $newStatus) {
 
-        if (!array_key_exists($currentStatus, self::TRANSITIONS)) {
-            throw ValidationException::withMessages([
-                'status' => ['The current project status is invalid.'],
-            ]);
-        }
+            // Lock the project row to prevent concurrent status changes.
+            $lockedProject = Project::query()
+                ->whereKey($project->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if (!in_array(
-            $newStatus,
-            self::TRANSITIONS[$currentStatus],
-            true
-        )) {
-            throw ValidationException::withMessages([
-                'status' => [
-                    "A project cannot transition from {$currentStatus} to {$newStatus}.",
-                ],
-            ]);
-        }
+            $currentStatus = $lockedProject->status;
 
-        $project->status = $newStatus;
+            // Validate the current project status.
+            if (!array_key_exists($currentStatus, self::TRANSITIONS)) {
+                throw ValidationException::withMessages([
+                    'status' => ['The current project status is invalid.'],
+                ]);
+            }
 
-        if ($newStatus === 'completed') {
-            $project->actual_end_date ??= now()->toDateString();
-        }
+            // Validate the requested transition.
+            if (!in_array(
+                $newStatus,
+                self::TRANSITIONS[$currentStatus],
+                true
+            )) {
+                throw ValidationException::withMessages([
+                    'status' => [
+                        "A project cannot transition from {$currentStatus} to {$newStatus}.",
+                    ],
+                ]);
+            }
 
-        if ($currentStatus === 'completed' && $newStatus === 'active') {
-            $project->actual_end_date = null;
-        }
+            $lockedProject->status = $newStatus;
 
-        $project->save();
+            // Record the actual completion date.
+            if ($newStatus === 'completed') {
+                $lockedProject->actual_end_date ??= now()->toDateString();
+            }
 
-        return $project->fresh();
+            // Clear the completion date when reopening.
+            if ($currentStatus === 'completed' && $newStatus === 'active') {
+                $lockedProject->actual_end_date = null;
+            }
+
+            $lockedProject->save();
+
+            return $lockedProject->fresh();
+        });
     }
 }
