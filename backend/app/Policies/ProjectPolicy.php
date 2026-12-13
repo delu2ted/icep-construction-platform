@@ -60,6 +60,30 @@ class ProjectPolicy
     }
 
     /**
+     * Determine whether the user can change project status.
+     */
+    public function updateStatus(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.status.update'
+        );
+    }
+
+    /**
+     * Determine whether the user can reopen a completed project.
+     */
+    public function reopen(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.status.reopen'
+        );
+    }
+
+    /**
      * Determine whether the user can delete a project.
      */
     public function delete(User $user, Project $project): bool
