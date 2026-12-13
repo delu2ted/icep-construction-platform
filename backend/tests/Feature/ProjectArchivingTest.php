@@ -259,8 +259,7 @@ class ProjectArchivingTest extends TestCase
         Sanctum::actingAs($user);
 
         $this->patchJson($this->archiveUrl($company, $project))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['project']);
+            ->assertForbidden();
     }
 
     public function test_archived_project_can_be_restored(): void
@@ -518,7 +517,7 @@ class ProjectArchivingTest extends TestCase
 
         $this->assertNotNull($project->fresh()->archived_at);
     }
-    
+
     public function test_suspended_company_member_cannot_restore_project(): void
     {
         $creator = User::factory()->create();
