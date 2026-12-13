@@ -300,4 +300,80 @@ class CompanyProjectListingTest extends TestCase
 
         $response->assertUnauthorized();
     }
+
+    public function test_archived_projects_are_excluded_and_restored_projects_reappear(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+
+        $company = $this->createCompany($owner, 'ABC Construction');
+
+        $activeProject = $this->createProject(
+            $company,
+            $owner,
+            'Active Project',
+            'PRJ-001'
+        );
+
+        $archivedProject = $this->createProject(
+            $company,
+            $owner,
+            'Archived Project',
+            'PRJ-002'
+        );
+
+        $archivedProject->update([
+            'archived_at' => now(),
+            'archived_by' => $owner->id,
+        ]);
+
+        $companyMembership = $this->createCompanyMembership($company, $member);
+
+        $this->createProjectMembership(
+            $activeProject,
+            $company,
+            $member,
+            $companyMembership
+        );
+
+        $this->createProjectMembership(
+            $archivedProject,
+            $company,
+            $member,
+            $companyMembership
+        );
+
+        Sanctum::actingAs($member);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects"
+        );
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonFragment([
+                'name' => 'Active Project',
+            ])
+            ->assertJsonMissing([
+                'name' => 'Archived Project',
+            ]);
+
+        $archivedProject->update([
+            'archived_at' => null,
+            'archived_by' => null,
+        ]);
+
+        $restoredResponse = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects"
+        );
+
+        $restoredResponse->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment([
+                'name' => 'Active Project',
+            ])
+            ->assertJsonFragment([
+                'name' => 'Archived Project',
+            ]);
+    }
 }
