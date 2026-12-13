@@ -201,6 +201,31 @@ class ProjectController extends Controller
     }
 
     /**
+     * Restore an archived project.
+     */
+    public function restore(
+        Company $company,
+        Project $project,
+        ProjectArchivingService $archivingService
+    ): JsonResponse {
+        $this->authorize('restore', $project);
+
+        $restoredProject = $archivingService->restore($project);
+
+        return response()->json([
+            'message' => 'Project restored successfully.',
+            'data' => [
+                'id' => $restoredProject->id,
+                'name' => $restoredProject->name,
+                'code' => $restoredProject->code,
+                'status' => $restoredProject->status,
+                'archived_at' => $restoredProject->archived_at,
+                'archived_by' => $restoredProject->archived_by,
+            ],
+        ]);
+    }
+
+    /**
      * List members of a project.
      */
     public function members(
