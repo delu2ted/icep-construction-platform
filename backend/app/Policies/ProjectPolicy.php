@@ -84,6 +84,18 @@ class ProjectPolicy
     }
 
     /**
+     * Determine whether the user can archive a project.
+     */
+    public function archive(User $user, Project $project): bool
+    {
+        return $this->permissionService->userCanInProject(
+            $user,
+            $project,
+            'projects.archive'
+        );
+    }
+
+    /**
      * Determine whether the user can delete a project.
      */
     public function delete(User $user, Project $project): bool
