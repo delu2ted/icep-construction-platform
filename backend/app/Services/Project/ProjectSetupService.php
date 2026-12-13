@@ -74,6 +74,18 @@ class ProjectSetupService
                     'description' => 'Update project information.',
                 ],
                 [
+                    'name' => 'Update Project Status',
+                    'slug' => 'projects.status.update',
+                    'module' => 'projects',
+                    'description' => 'Change project status through permitted lifecycle transitions.',
+                ],
+                [
+                    'name' => 'Reopen Completed Project',
+                    'slug' => 'projects.status.reopen',
+                    'module' => 'projects',
+                    'description' => 'Reopen a completed project.',
+                ],
+                [
                     'name' => 'Delete Project',
                     'slug' => 'projects.delete',
                     'module' => 'projects',
