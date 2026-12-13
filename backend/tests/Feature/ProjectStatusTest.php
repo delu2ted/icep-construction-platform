@@ -368,4 +368,36 @@ class ProjectStatusTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['status']);
     }
+
+    public function test_suspended_project_member_cannot_change_project_status(): void
+    {
+        $creator = User::factory()->create();
+        $user = User::factory()->create();
+
+        $company = $this->createCompany($creator);
+        $project = $this->createProject($company, $creator);
+
+        $this->assignProjectPermissions(
+            $company,
+            $project,
+            $user,
+            ['projects.status.update']
+        );
+
+        ProjectMembership::where('project_id', $project->id)
+            ->where('user_id', $user->id)
+            ->update(['membership_status' => 'suspended']);
+
+        Sanctum::actingAs($user);
+
+        $this->patchJson($this->statusUrl($company, $project), [
+            'status' => 'active',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('projects', [
+            'id' => $project->id,
+            'status' => 'draft',
+        ]);
+    }
+    
 }
