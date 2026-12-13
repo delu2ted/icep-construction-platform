@@ -86,6 +86,18 @@ class ProjectSetupService
                     'description' => 'Reopen a completed project.',
                 ],
                 [
+                    'name' => 'Archive Project',
+                    'slug' => 'projects.archive',
+                    'module' => 'projects',
+                    'description' => 'Archive completed or cancelled projects.',
+                ],
+                [
+                    'name' => 'Restore Project',
+                    'slug' => 'projects.restore',
+                    'module' => 'projects',
+                    'description' => 'Restore archived projects.',
+                ],
+                [
                     'name' => 'Delete Project',
                     'slug' => 'projects.delete',
                     'module' => 'projects',
