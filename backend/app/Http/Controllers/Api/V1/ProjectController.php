@@ -141,6 +141,7 @@ class ProjectController extends Controller
         ProjectStatusService $statusService
     ): JsonResponse {
         $newStatus = $request->validated('status');
+        $previousStatus = $project->status;
 
         // Every status change requires the update-status permission.
         $this->authorize('updateStatus', $project);
