@@ -431,4 +431,38 @@ class ProjectStatusTest extends TestCase
         ]);
     }
 
+    public function test_completing_project_preserves_existing_actual_end_date(): void
+    {
+        $user = User::factory()->create();
+
+        $company = $this->createCompany($user);
+        $project = $this->createProject($company, $user);
+
+        $existingDate = '2026-11-30';
+
+        $project->update([
+            'status' => 'active',
+            'actual_end_date' => $existingDate,
+        ]);
+
+        $this->assignProjectPermissions(
+            $company,
+            $project,
+            $user,
+            ['projects.status.update']
+        );
+
+        Sanctum::actingAs($user);
+
+        $this->patchJson($this->statusUrl($company, $project), [
+            'status' => 'completed',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('projects', [
+            'id' => $project->id,
+            'status' => 'completed',
+            'actual_end_date' => $existingDate,
+        ]);
+    }
+
 }
