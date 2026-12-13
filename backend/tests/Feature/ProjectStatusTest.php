@@ -173,7 +173,7 @@ class ProjectStatusTest extends TestCase
             'status' => 'completed',
         ])->assertOk()
             ->assertJsonPath('data.status', 'completed')
-            ->assertJsonPath('data.actual_end_date', now()->toDateString());
+            ->assertJsonPath('data.actual_end_date', now()->startOfDay()->toISOString());
 
         $this->assertDatabaseHas('projects', [
             'id' => $project->id,
