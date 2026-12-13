@@ -56,8 +56,17 @@ class PermissionService
         Project $project,
         string $permission
     ): bool {
-        // Reject deleted projects.
+       // Reject deleted projects.
         if (!$project->exists || $project->trashed()) {
+            return false;
+        }
+
+        // Archived projects cannot use normal project permissions.
+        // Restoration is the only permitted operation.
+        if (
+            $project->archived_at !== null
+            && $permission !== 'projects.restore'
+        ) {
             return false;
         }
 
