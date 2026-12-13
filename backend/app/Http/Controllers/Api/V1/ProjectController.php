@@ -33,6 +33,7 @@ class ProjectController extends Controller
     public function index(Request $request, Company $company): JsonResponse
     {
         $projects = $company->projects()
+            ->whereNull('archived_at')
             ->whereHas('memberships', function ($query) use ($request) {
                 $query->where('user_id', $request->user()->id)
                     ->where('membership_status', 'active')
