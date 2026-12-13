@@ -132,6 +132,44 @@ class ProjectController extends Controller
     }
 
     /**
+     * Change the project lifecycle status.
+     */
+    public function changeStatus(
+        UpdateProjectStatusRequest $request,
+        Company $company,
+        Project $project,
+        ProjectStatusService $statusService
+    ): JsonResponse {
+        $newStatus = $request->validated('status');
+
+        // Every status change requires the update-status permission.
+        $this->authorize('updateStatus', $project);
+
+        // Reopening a completed project requires additional permission.
+        if ($project->status === 'completed' && $newStatus === 'active') {
+            $this->authorize('reopen', $project);
+        }
+
+        $updatedProject = $statusService->changeStatus(
+            $project,
+            $newStatus
+        );
+
+        return response()->json([
+            'message' => 'Project status updated successfully.',
+            'data' => [
+                'id' => $updatedProject->id,
+                'name' => $updatedProject->name,
+                'code' => $updatedProject->code,
+                'previous_status' => $project->getOriginal('status'),
+                'status' => $updatedProject->status,
+                'actual_end_date' => $updatedProject->actual_end_date,
+                'updated_at' => $updatedProject->updated_at,
+            ],
+        ]);
+    }
+
+    /**
      * List members of a project.
      */
     public function members(
