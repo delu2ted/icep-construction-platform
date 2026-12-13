@@ -77,6 +77,20 @@ Route::prefix('v1')->group(function () {
             ->middleware('company.member')
             ->name('api.v1.companies.projects.status.update');
 
+        Route::patch(
+            '/companies/{company}/projects/{project}/archive',
+            [ProjectController::class, 'archive']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.archive');
+
+        Route::patch(
+            '/companies/{company}/projects/{project}/restore',
+            [ProjectController::class, 'restore']
+        )
+            ->middleware('company.member')
+            ->name('api.v1.companies.projects.restore');
+
         Route::get(
             '/companies/{company}/projects/{project}/members',
             [ProjectController::class, 'members']
