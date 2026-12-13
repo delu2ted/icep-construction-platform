@@ -39,6 +39,7 @@ class Project extends Model
             'start_date' => 'date',
             'expected_end_date' => 'date',
             'actual_end_date' => 'date',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -50,6 +51,11 @@ class Project extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function archivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'archived_by');
     }
 
     public function memberships(): HasMany
