@@ -488,66 +488,67 @@ class ProjectArchivingTest extends TestCase
     }
 
     public function test_suspended_project_member_cannot_restore_project(): void
-{
-    $creator = User::factory()->create();
-    $user = User::factory()->create();
+    {
+        $creator = User::factory()->create();
+        $user = User::factory()->create();
 
-    $company = $this->createCompany($creator);
-    $project = $this->createProject($company, $creator, 'completed');
+        $company = $this->createCompany($creator);
+        $project = $this->createProject($company, $creator, 'completed');
 
-    $project->update([
-        'archived_at' => now(),
-        'archived_by' => $creator->id,
-    ]);
+        $project->update([
+            'archived_at' => now(),
+            'archived_by' => $creator->id,
+        ]);
 
-    $this->assignProjectPermissions(
-        $company,
-        $project,
-        $user,
-        ['projects.restore']
-    );
+        $this->assignProjectPermissions(
+            $company,
+            $project,
+            $user,
+            ['projects.restore']
+        );
 
-    ProjectMembership::where('project_id', $project->id)
-        ->where('user_id', $user->id)
-        ->update(['membership_status' => 'suspended']);
+        ProjectMembership::where('project_id', $project->id)
+            ->where('user_id', $user->id)
+            ->update(['membership_status' => 'suspended']);
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $this->patchJson($this->restoreUrl($company, $project))
-        ->assertForbidden();
+        $this->patchJson($this->restoreUrl($company, $project))
+            ->assertForbidden();
 
-    $this->assertNotNull($project->fresh()->archived_at);
-}
-public function test_suspended_company_member_cannot_restore_project(): void
-{
-    $creator = User::factory()->create();
-    $user = User::factory()->create();
+        $this->assertNotNull($project->fresh()->archived_at);
+    }
+    
+    public function test_suspended_company_member_cannot_restore_project(): void
+    {
+        $creator = User::factory()->create();
+        $user = User::factory()->create();
 
-    $company = $this->createCompany($creator);
-    $project = $this->createProject($company, $creator, 'completed');
+        $company = $this->createCompany($creator);
+        $project = $this->createProject($company, $creator, 'completed');
 
-    $project->update([
-        'archived_at' => now(),
-        'archived_by' => $creator->id,
-    ]);
+        $project->update([
+            'archived_at' => now(),
+            'archived_by' => $creator->id,
+        ]);
 
-    $this->assignProjectPermissions(
-        $company,
-        $project,
-        $user,
-        ['projects.restore']
-    );
+        $this->assignProjectPermissions(
+            $company,
+            $project,
+            $user,
+            ['projects.restore']
+        );
 
-    CompanyMembership::where('company_id', $company->id)
-        ->where('user_id', $user->id)
-        ->update(['membership_status' => 'suspended']);
+        CompanyMembership::where('company_id', $company->id)
+            ->where('user_id', $user->id)
+            ->update(['membership_status' => 'suspended']);
 
-    Sanctum::actingAs($user);
+        Sanctum::actingAs($user);
 
-    $this->patchJson($this->restoreUrl($company, $project))
-        ->assertForbidden();
+        $this->patchJson($this->restoreUrl($company, $project))
+            ->assertForbidden();
 
-    $this->assertNotNull($project->fresh()->archived_at);
-}
+        $this->assertNotNull($project->fresh()->archived_at);
+    }
 
 }
