@@ -85,18 +85,6 @@ class UpdateProjectRequest extends FormRequest
                 'alpha',
             ],
 
-            'status' => [
-                'sometimes',
-                'required',
-                'string',
-                Rule::in([
-                    'draft',
-                    'active',
-                    'completed',
-                    'on-hold',
-                    'cancelled',
-                ]),
-            ],
 
             'start_date' => [
                 'sometimes',
