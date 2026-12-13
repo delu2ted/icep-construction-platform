@@ -217,6 +217,8 @@ class ProjectCreationTest extends TestCase
             'projects.members.invite',
             'projects.members.update',
             'projects.members.remove',
+            'projects.status.update',
+            'projects.status.reopen',
         ];
 
         $actualPermissions = $adminRole->permissions()
