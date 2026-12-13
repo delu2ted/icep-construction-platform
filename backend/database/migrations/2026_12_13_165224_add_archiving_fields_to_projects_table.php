@@ -18,7 +18,7 @@ return new class extends Migration
                 ->on('users')
                 ->nullOnDelete();
 
-            $table->index('archived_at');
+            $table->index('archived_at', 'projects_archived_at_index');
         });
     }
 
