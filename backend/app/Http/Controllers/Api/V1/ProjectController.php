@@ -162,7 +162,7 @@ class ProjectController extends Controller
                 'id' => $updatedProject->id,
                 'name' => $updatedProject->name,
                 'code' => $updatedProject->code,
-                'previous_status' => $project->getOriginal('status'),
+                'previous_status' => $previousStatus,
                 'status' => $updatedProject->status,
                 'actual_end_date' => $updatedProject->actual_end_date,
                 'updated_at' => $updatedProject->updated_at,
