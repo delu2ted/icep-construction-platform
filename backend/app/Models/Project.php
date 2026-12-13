@@ -29,6 +29,8 @@ class Project extends Model
         'start_date',
         'expected_end_date',
         'actual_end_date',
+        'archived_at',
+        'archived_by',
     ];
 
     protected function casts(): array
