@@ -399,5 +399,36 @@ class ProjectStatusTest extends TestCase
             'status' => 'draft',
         ]);
     }
-    
+
+    public function test_user_with_suspended_company_membership_cannot_change_project_status(): void
+    {
+        $creator = User::factory()->create();
+        $user = User::factory()->create();
+
+        $company = $this->createCompany($creator);
+        $project = $this->createProject($company, $creator);
+
+        $this->assignProjectPermissions(
+            $company,
+            $project,
+            $user,
+            ['projects.status.update']
+        );
+
+        CompanyMembership::where('company_id', $company->id)
+            ->where('user_id', $user->id)
+            ->update(['membership_status' => 'suspended']);
+
+        Sanctum::actingAs($user);
+
+        $this->patchJson($this->statusUrl($company, $project), [
+            'status' => 'active',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('projects', [
+            'id' => $project->id,
+            'status' => 'draft',
+        ]);
+    }
+
 }
