@@ -240,7 +240,7 @@ class ProjectUpdateTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_invalid_project_status_is_rejected(): void
+    public function test_project_status_cannot_be_changed_through_general_update_endpoint(): void
     {
         $creator = User::factory()->create();
         $user = User::factory()->create();
@@ -260,14 +260,18 @@ class ProjectUpdateTest extends TestCase
         $response = $this->patchJson(
             "/api/v1/companies/{$company->id}/projects/{$project->id}",
             [
-                'status' => 'archived',
+                'status' => 'active',
             ]
         );
 
-        $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['status']);
-    }
+        $response->assertOk();
 
+        $this->assertDatabaseHas('projects', [
+            'id' => $project->id,
+            'status' => 'draft',
+        ]);
+    }
+    
     public function test_invalid_dates_are_rejected(): void
     {
         $creator = User::factory()->create();
