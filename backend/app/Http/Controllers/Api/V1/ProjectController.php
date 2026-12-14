@@ -234,6 +234,7 @@ class ProjectController extends Controller
         Company $company,
         Project $project
     ): JsonResponse {
+        $this->authorize('viewMembers', $project);
 
         $query = $project->memberships()
             ->where('company_id', $company->id)
