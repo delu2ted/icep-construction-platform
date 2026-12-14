@@ -550,4 +550,33 @@ class ProjectArchivingTest extends TestCase
         $this->assertNotNull($project->fresh()->archived_at);
     }
 
+    public function test_archived_project_members_cannot_be_viewed(): void
+    {
+        $creator = User::factory()->create();
+        $user = User::factory()->create();
+
+        $company = $this->createCompany($creator);
+        $project = $this->createProject($company, $creator, 'completed');
+
+        $project->update([
+            'archived_at' => now(),
+            'archived_by' => $creator->id,
+        ]);
+
+        $this->assignProjectPermissions(
+            $company,
+            $project,
+            $user,
+            ['projects.members.view']
+        );
+
+        Sanctum::actingAs($user);
+
+        $response = $this->getJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members"
+        );
+
+        $response->assertForbidden();
+    }
+
 }
