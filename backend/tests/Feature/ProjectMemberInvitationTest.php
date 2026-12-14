@@ -357,7 +357,7 @@ class ProjectMemberInvitationTest extends TestCase
 
         Sanctum::actingAs($owner);
 
-        
+
         $this->postJson(
             "/api/v1/companies/{$company->id}/projects/{$projectA->id}/members",
             [
@@ -419,5 +419,50 @@ class ProjectMemberInvitationTest extends TestCase
             ]
         )->assertUnprocessable()
             ->assertJsonValidationErrors('email');
+    }
+
+    public function test_archived_project_cannot_receive_new_invitations(): void
+    {
+        $owner = User::factory()->create();
+
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
+
+        $this->grantInvitePermission($company, $project, $owner);
+
+        $project->update([
+            'status' => 'completed',
+            'archived_at' => now(),
+            'archived_by' => $owner->id,
+        ]);
+
+        $invitee = User::factory()->create([
+            'email' => 'archived-invitee@example.com',
+        ]);
+
+        $this->createCompanyMembership($company, $invitee);
+
+        $role = $this->createProjectRole(
+            $company,
+            $project,
+            'Site Engineer'
+        );
+
+        Sanctum::actingAs($owner);
+
+        $response = $this->postJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members",
+            [
+                'email' => $invitee->email,
+                'role_ids' => [$role->id],
+            ]
+        );
+
+        $response->assertForbidden();
+
+        $this->assertDatabaseMissing('project_memberships', [
+            'project_id' => $project->id,
+            'user_id' => $invitee->id,
+        ]);
     }
 }
