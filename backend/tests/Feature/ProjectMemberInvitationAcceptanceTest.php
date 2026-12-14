@@ -206,6 +206,39 @@ class ProjectMemberInvitationAcceptanceTest extends TestCase
         )->assertConflict();
     }
 
+    public function test_user_cannot_accept_invitation_for_an_archived_project(): void
+{
+    $inviter = User::factory()->create();
+    $invitee = User::factory()->create();
+
+    $company = $this->createCompany($inviter);
+    $project = $this->createProject($company, $inviter);
+
+    $membership = $this->createPendingInvitation(
+        $project,
+        $company,
+        $invitee,
+        $inviter
+    );
+
+    $project->update([
+        'status' => 'completed',
+        'archived_at' => now(),
+        'archived_by' => $inviter->id,
+    ]);
+
+    Sanctum::actingAs($invitee);
+
+    $this->postJson(
+        "/api/v1/companies/{$company->id}/projects/{$project->id}/members/{$membership->id}/accept"
+    )->assertForbidden();
+
+    $this->assertDatabaseHas('project_memberships', [
+        'id' => $membership->id,
+        'membership_status' => 'pending',
+    ]);
+}
+
     public function test_unauthenticated_user_cannot_accept_project_invitation(): void
     {
         $inviter = User::factory()->create();
