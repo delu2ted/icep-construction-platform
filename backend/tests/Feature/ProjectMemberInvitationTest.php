@@ -357,6 +357,7 @@ class ProjectMemberInvitationTest extends TestCase
 
         Sanctum::actingAs($owner);
 
+        
         $this->postJson(
             "/api/v1/companies/{$company->id}/projects/{$projectA->id}/members",
             [
