@@ -22,9 +22,18 @@ class ProjectMemberStatusService
             $project,
             $membershipId
         ) {
+            $lockedProject = Project::where('id', $project->id)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedProject->archived_at !== null) {
+                abort(403, 'Members of archived projects cannot be suspended.');
+            }
+
             $membership = ProjectMembership::where('id', $membershipId)
                 ->where('company_id', $company->id)
-                ->where('project_id', $project->id)
+                ->where('project_id', $lockedProject->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -36,7 +45,7 @@ class ProjectMemberStatusService
             }
 
             // Protect the original project creator and administrator.
-            $isAdministrator = $membership->user_id === $project->created_by
+            $isAdministrator = $membership->user_id === $lockedProject->created_by
                 || $membership->roles()
                     ->where('roles.slug', 'project-administrator')
                     ->exists();
@@ -71,9 +80,18 @@ class ProjectMemberStatusService
             $project,
             $membershipId
         ) {
+            $lockedProject = Project::where('id', $project->id)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedProject->archived_at !== null) {
+                abort(403, 'Members of archived projects cannot be reactivated.');
+            }
+
             $membership = ProjectMembership::where('id', $membershipId)
                 ->where('company_id', $company->id)
-                ->where('project_id', $project->id)
+                ->where('project_id', $lockedProject->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
