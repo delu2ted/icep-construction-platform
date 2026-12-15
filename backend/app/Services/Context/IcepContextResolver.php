@@ -73,6 +73,10 @@ class IcepContextResolver
                 abort(404, 'Project not found in the selected company.');
             }
 
+            if ($project->archived_at !== null) {
+                abort(403, 'Archived projects cannot be selected as active context.');
+            }
+
             $hasProjectMembership = ProjectMembership::query()
                 ->where('project_id', $project->id)
                 ->where('company_id', $company->id)
