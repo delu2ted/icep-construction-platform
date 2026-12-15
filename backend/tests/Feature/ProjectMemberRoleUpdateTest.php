@@ -466,6 +466,67 @@ class ProjectMemberRoleUpdateTest extends TestCase
             ->assertJsonValidationErrors('role_ids.0');
     }
 
+    public function test_member_roles_cannot_be_updated_in_an_archived_project(): void
+{
+    $creator = User::factory()->create();
+    $manager = User::factory()->create();
+    $member = User::factory()->create();
+
+    $company = $this->createCompany($creator);
+    $project = $this->createProject($company, $creator);
+
+    $this->grantUpdatePermission($manager, $company, $project);
+
+    $oldRole = $this->createProjectRole(
+        $company,
+        $project,
+        'Viewer',
+        'viewer'
+    );
+
+    $newRole = $this->createProjectRole(
+        $company,
+        $project,
+        'Engineer',
+        'engineer'
+    );
+
+    $membership = $this->createMember(
+        $company,
+        $project,
+        $member
+    );
+
+    $membership->roles()->attach($oldRole->id, [
+        'project_id' => $project->id,
+        'company_id' => $company->id,
+    ]);
+
+    $project->update([
+        'status' => 'completed',
+        'archived_at' => now(),
+        'archived_by' => $creator->id,
+    ]);
+
+    Sanctum::actingAs($manager);
+
+    $this->putJson(
+        $this->updateUrl($company, $project, $membership),
+        ['role_ids' => [$newRole->id]]
+    )->assertForbidden();
+
+    // The original role assignment must remain unchanged.
+    $this->assertDatabaseHas('project_membership_roles', [
+        'project_membership_id' => $membership->id,
+        'role_id' => $oldRole->id,
+    ]);
+
+    $this->assertDatabaseMissing('project_membership_roles', [
+        'project_membership_id' => $membership->id,
+        'role_id' => $newRole->id,
+    ]);
+}
+
     public function test_unauthenticated_user_cannot_update_project_member_roles(): void
     {
         $creator = User::factory()->create();
