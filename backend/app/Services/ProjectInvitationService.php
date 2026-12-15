@@ -148,9 +148,18 @@ class ProjectInvitationService
             $project,
             $membershipId
         ) {
+            $lockedProject = Project::where('id', $project->id)
+                ->where('company_id', $company->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedProject->archived_at !== null) {
+                abort(403, 'Invitations cannot be revoked for archived projects.');
+            }
+
             $membership = ProjectMembership::where('id', $membershipId)
                 ->where('company_id', $company->id)
-                ->where('project_id', $project->id)
+                ->where('project_id', $lockedProject->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
