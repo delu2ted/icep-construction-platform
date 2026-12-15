@@ -523,6 +523,87 @@ class ProjectMemberStatusTest extends TestCase
         ]);
     }
 
+    public function test_member_cannot_be_suspended_in_an_archived_project(): void
+{
+    $creator = User::factory()->create();
+    $manager = User::factory()->create();
+    $member = User::factory()->create();
+
+    $company = $this->createCompany($creator);
+    $project = $this->createProject($company, $creator);
+
+    $this->grantStatusPermission(
+        $manager,
+        $company,
+        $project,
+        'projects.members.suspend'
+    );
+
+    $membership = $this->createMember(
+        $company,
+        $project,
+        $member
+    );
+
+    $project->update([
+        'status' => 'completed',
+        'archived_at' => now(),
+        'archived_by' => $creator->id,
+    ]);
+
+    Sanctum::actingAs($manager);
+
+    $this->patchJson(
+        $this->statusUrl($company, $project, $membership, 'suspend')
+    )->assertForbidden();
+
+    $this->assertDatabaseHas('project_memberships', [
+        'id' => $membership->id,
+        'membership_status' => 'active',
+    ]);
+}
+
+public function test_member_cannot_be_reactivated_in_an_archived_project(): void
+{
+    $creator = User::factory()->create();
+    $manager = User::factory()->create();
+    $member = User::factory()->create();
+
+    $company = $this->createCompany($creator);
+    $project = $this->createProject($company, $creator);
+
+    $this->grantStatusPermission(
+        $manager,
+        $company,
+        $project,
+        'projects.members.reactivate'
+    );
+
+    $membership = $this->createMember(
+        $company,
+        $project,
+        $member,
+        'suspended'
+    );
+
+    $project->update([
+        'status' => 'completed',
+        'archived_at' => now(),
+        'archived_by' => $creator->id,
+    ]);
+
+    Sanctum::actingAs($manager);
+
+    $this->patchJson(
+        $this->statusUrl($company, $project, $membership, 'reactivate')
+    )->assertForbidden();
+
+    $this->assertDatabaseHas('project_memberships', [
+        'id' => $membership->id,
+        'membership_status' => 'suspended',
+    ]);
+}
+
     public function test_unauthenticated_user_cannot_suspend_or_reactivate_member(): void
     {
         $creator = User::factory()->create();
