@@ -250,38 +250,38 @@ class ProjectMemberInvitationRevocationTest extends TestCase
     }
 
     public function test_archived_project_invitation_cannot_be_revoked(): void
-{
-    $owner = User::factory()->create();
-    $invitee = User::factory()->create();
+    {
+        $owner = User::factory()->create();
+        $invitee = User::factory()->create();
 
-    $company = $this->createCompany($owner);
-    $project = $this->createProject($company, $owner);
+        $company = $this->createCompany($owner);
+        $project = $this->createProject($company, $owner);
 
-    $this->grantRemovePermission($company, $project, $owner);
+        $this->grantRemovePermission($company, $project, $owner);
 
-    $membership = $this->createInvitation(
-        $project,
-        $company,
-        $invitee
-    );
+        $membership = $this->createInvitation(
+            $project,
+            $company,
+            $invitee
+        );
 
-    $project->update([
-        'status' => 'completed',
-        'archived_at' => now(),
-        'archived_by' => $owner->id,
-    ]);
+        $project->update([
+            'status' => 'completed',
+            'archived_at' => now(),
+            'archived_by' => $owner->id,
+        ]);
 
-    Sanctum::actingAs($owner);
+        Sanctum::actingAs($owner);
 
-    $this->deleteJson(
-        "/api/v1/companies/{$company->id}/projects/{$project->id}/members/{$membership->id}/invitation"
-    )->assertForbidden();
+        $this->deleteJson(
+            "/api/v1/companies/{$company->id}/projects/{$project->id}/members/{$membership->id}/invitation"
+        )->assertForbidden();
 
-    $this->assertDatabaseHas('project_memberships', [
-        'id' => $membership->id,
-        'membership_status' => 'pending',
-    ]);
-}
+        $this->assertDatabaseHas('project_memberships', [
+            'id' => $membership->id,
+            'membership_status' => 'pending',
+        ]);
+    }
 
     public function test_unauthenticated_user_cannot_revoke_project_invitation(): void
     {
