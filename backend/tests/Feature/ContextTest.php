@@ -526,6 +526,47 @@ class ContextTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_user_cannot_select_an_archived_project(): void
+    {
+        $user = User::factory()->create();
+
+        $company = $this->createCompany($user, 'Company A');
+
+        $companyMembership = $this->createCompanyMembership(
+            $company,
+            $user
+        );
+
+        $project = $this->createProject(
+            $company,
+            $user,
+            'Archived Project',
+            'ARCH-001'
+        );
+
+        $this->createProjectMembership(
+            $project,
+            $company,
+            $user,
+            $companyMembership
+        );
+
+        $project->update([
+            'status' => 'completed',
+            'archived_at' => now(),
+            'archived_by' => $user->id,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->putJson('/api/v1/context/project', [
+            'company_id' => $company->id,
+            'project_id' => $project->id,
+        ]);
+
+        $response->assertForbidden();
+    }
+
     public function test_project_selection_requires_valid_uuids(): void
     {
         $user = User::factory()->create();
