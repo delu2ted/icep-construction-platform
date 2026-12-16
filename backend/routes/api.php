@@ -142,6 +142,12 @@ Route::prefix('v1')->group(function () {
         Route::put('/context/project', [ContextController::class, 'selectProject'])
             ->name('api.v1.context.project.select');
         
+        // Module access
+        Route::get('/modules', [ModuleController::class, 'index'])
+            ->middleware('icep.context')
+            ->name('api.v1.modules.index');
+
+        
 
         // Company member management
         Route::get(
