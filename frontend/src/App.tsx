@@ -57,7 +57,7 @@ function App() {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-[#1F2E4A] text-white lg:flex">
 
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FFDD00] text-[#1F2E4A]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#FFDD00] text-[#1F2E4A]">
             <HardHat size={25} />
           </div>
 
@@ -81,7 +81,7 @@ function App() {
               return (
                 <button
                   key={item.name}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm transition ${
+                  className={`flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm transition ${
                     index === 0
                       ? 'bg-white/10 font-semibold text-white'
                       : 'text-slate-300 hover:bg-white/10 hover:text-white'
@@ -96,12 +96,12 @@ function App() {
         </div>
 
         <div className="mt-auto border-t border-white/10 p-4">
-          <button className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-slate-300 hover:bg-white/10">
+          <button className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm text-slate-300 hover:bg-white/10">
             <Settings size={19} />
             Settings
           </button>
 
-          <div className="mt-4 flex items-center gap-3 rounded-lg bg-white/5 p-3">
+          <div className="mt-4 flex items-center gap-3 rounded-md bg-white/5 p-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#26C6DA] font-semibold text-[#1F2E4A]">
               U
             </div>
@@ -121,7 +121,7 @@ function App() {
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-gray-200 bg-white px-5 md:px-8">
 
           <div className="flex items-center gap-3">
-            <button className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden">
+            <button className="rounded-md p-2 text-gray-600 hover:bg-gray-100 lg:hidden">
               <Menu size={22} />
             </button>
 
@@ -136,7 +136,7 @@ function App() {
           </div>
 
           <div className="flex items-center gap-3 md:gap-5">
-            <div className="hidden items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 md:flex">
+            <div className="hidden items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 md:flex">
               <Search size={17} className="text-gray-400" />
               <input
                 type="search"
@@ -145,7 +145,7 @@ function App() {
               />
             </div>
 
-            <button className="relative rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+            <button className="relative rounded-md p-2 text-gray-500 hover:bg-gray-100">
               <Bell size={21} />
               <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
             </button>
@@ -169,7 +169,7 @@ function App() {
               </p>
             </div>
 
-            <button className="flex items-center justify-center gap-2 rounded-lg bg-[#1F2E4A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#293e62]">
+            <button className="flex items-center justify-center gap-2 rounded-md bg-[#1F2E4A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#293e62]">
               <Plus size={18} />
               New Project
             </button>
@@ -193,7 +193,7 @@ function App() {
                       {stat.label}
                     </p>
 
-                    <div className="rounded-lg bg-[#1F2E4A]/5 p-2 text-[#1F2E4A]">
+                    <div className="rounded-md bg-[#1F2E4A]/5 p-2 text-[#1F2E4A]">
                       <Icon size={20} />
                     </div>
                   </div>
