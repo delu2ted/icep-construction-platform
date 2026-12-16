@@ -64,14 +64,14 @@ function Sidebar() {
               >
                 <Icon size={19} />
                 {item.name}
-              </NavLink>
+            </NavLink>
             )
-          })}
+        })}
         </nav>
-      </div>
+    </div>
 
       {/* Bottom section */}
-      <div className="mt-auto border-t border-white/10 p-4">
+    <div className="mt-auto border-t border-white/10 p-4">
 
         <NavLink
           to="/settings"
