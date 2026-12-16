@@ -1,8 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  font-family: 'Inter Variable', Arial, sans-serif;
 
   color: #343A40;
   background: #F8F9FA;
