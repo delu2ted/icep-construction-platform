@@ -1,8 +1,8 @@
-function ProjectsPage() {
+function TasksPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-[#1F2E4A]">
-        Projects
+        Tasks
       </h1>
       <p className="mt-2 text-gray-500">
         Manage and monitor your construction projects.
@@ -11,4 +11,4 @@ function ProjectsPage() {
   )
 }
 
-export default ProjectsPage
+export default TasksPage
