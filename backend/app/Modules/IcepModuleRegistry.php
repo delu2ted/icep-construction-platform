@@ -32,10 +32,7 @@ class IcepModuleRegistry
             'group' => 'workspace',
             'icon' => 'building-2',
             'route' => '/projects',
-            'permissions' => [
-                'projects.create',
-                'companies.view',
-            ],
+            'permissions' => ['projects.create'],
         ],
 
         'documents' => [
