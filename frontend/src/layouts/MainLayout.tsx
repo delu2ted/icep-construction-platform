@@ -17,7 +17,7 @@ function MainLayout() {
             </main>
 
             <footer className="px-5 pb-6 text-xs text-gray-400 md:px-8">
-            ICEP – Integrated Construction Engineering Platform
+            ICEP - Integrated Construction Engineering Platform
             </footer>
 
         </div>
