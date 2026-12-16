@@ -1,6 +1,11 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
+import { AuthProvider } from './contexts/AuthContext'
+
 import MainLayout from './layouts/MainLayout'
+
+import ProtectedRoute from './components/layout/ProtectedRoute'
+import GuestRoute from './components/layout/GuestRoute'
 
 import DashboardPage from './pages/dashboard/DashboardPage'
 import ProjectsPage from './pages/projects/ProjectsPage'
@@ -12,24 +17,30 @@ import LoginPage from './pages/auth/LoginPage'
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
 
-        {/* Authentication */}
-        <Route path="/login" element={<LoginPage />} />
+          {/* Guest routes */}
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+          </Route>
 
-        {/* Main application */}
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/documents" element={<DocumentsPage />} />
-          <Route path="/drawings" element={<DrawingsPage />} />
-          <Route path="/tasks" element={<TasksPage />} />
-          <Route path="/team" element={<TeamPage />} />
-        </Route>
+          {/* Protected application routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<MainLayout />}>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/drawings" element={<DrawingsPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/team" element={<TeamPage />} />
+            </Route>
+          </Route>
 
-      </Routes>
-    </BrowserRouter>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
