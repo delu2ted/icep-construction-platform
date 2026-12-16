@@ -82,9 +82,9 @@ function Sidebar() {
         </NavLink>
 
         <div className="mt-4 flex items-center gap-3 bg-white/5 p-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#26C6DA] font-semibold text-[#1F2E4A]">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#26C6DA] font-semibold text-[#1F2E4A]">
             U
-          </div>
+        </div>
 
           <div>
             <p className="text-sm font-medium">User Account</p>
