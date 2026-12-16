@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 return new class extends Migration
 {
@@ -25,16 +24,15 @@ return new class extends Migration
             ],
         ];
 
-        foreach ($permissions as $permissionData) {
-            DB::table('permissions')->updateOrInsert(
-                ['slug' => $permissionData['slug']],
-                [
-                    ...$permissionData,
-                    'is_active' => true,
-                    'updated_at' => $now,
-                    'created_at' => $now,
-                ]
-            );
+        // Create permissions only when they do not already exist.
+        foreach ($permissions as $permission) {
+            DB::table('permissions')->insertOrIgnore([
+                'id' => (string) \Illuminate\Support\Str::uuid(),
+                ...$permission,
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
         }
 
         $permissionIds = DB::table('permissions')
@@ -50,6 +48,7 @@ return new class extends Migration
             ->whereNotNull('project_id')
             ->pluck('id');
 
+        // Add permissions without removing existing assignments.
         foreach ($adminRoles as $roleId) {
             foreach ($permissionIds as $permissionId) {
                 DB::table('role_permissions')->insertOrIgnore([
@@ -64,28 +63,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        $permissionIds = DB::table('permissions')
-            ->whereIn('slug', [
-                'projects.archive',
-                'projects.restore',
-            ])
-            ->pluck('id');
-
-        $adminRoleIds = DB::table('roles')
-            ->where('scope', 'project')
-            ->where('slug', 'project-administrator')
-            ->pluck('id');
-
-        DB::table('role_permissions')
-            ->whereIn('role_id', $adminRoleIds)
-            ->whereIn('permission_id', $permissionIds)
-            ->delete();
-
-        DB::table('permissions')
-            ->whereIn('slug', [
-                'projects.archive',
-                'projects.restore',
-            ])
-            ->delete();
+        // Intentionally retain these permission records and assignments.
+        // They may be used by projects created after this migration.
     }
 };
