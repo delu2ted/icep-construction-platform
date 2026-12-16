@@ -187,7 +187,7 @@ function App() {
               const Icon = stat.icon
 
               return (
-                <div key={stat.label} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div key={stat.label} className="rounded-md border border-gray-200 bg-white p-5 shadow-sm">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-gray-500">
                       {stat.label}
@@ -212,7 +212,7 @@ function App() {
           </section>
 
           {/* Projects */}
-          <section className="rounded-xl border border-gray-200 bg-white shadow-sm">
+          <section className="rounded-md border border-gray-200 bg-white shadow-sm">
 
             <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
               <div>
