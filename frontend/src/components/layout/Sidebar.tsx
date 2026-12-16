@@ -74,11 +74,11 @@ function Sidebar() {
     <div className="mt-auto border-t border-white/10 p-4">
 
         <NavLink
-          to="/settings"
-          className="flex items-center gap-3 px-3 py-3 text-sm text-slate-300 hover:bg-white/10 hover:text-white"
+        to="/settings"
+        className="flex items-center gap-3 px-3 py-3 text-sm text-slate-300 hover:bg-white/10 hover:text-white"
         >
-          <Settings size={19} />
-          Settings
+        <Settings size={19} />
+        Settings
         </NavLink>
 
         <div className="mt-4 flex items-center gap-3 bg-white/5 p-3">
