@@ -51,15 +51,15 @@ function App() {
               
             </Route>
             <Route
-    element={
-        <WorkspaceProvider>
-            <CompanyOnboardingPage />
-        </WorkspaceProvider>
-    }
->
-    <Route path="/onboarding/company" element={<CompanyOnboardingPage />} />
-</Route>
-/>
+                element={
+                    <WorkspaceProvider>
+                        <CompanyOnboardingPage />
+                    </WorkspaceProvider>
+                }
+            >
+                <Route path="/onboarding/company" element={<CompanyOnboardingPage />} />
+            </Route>
+
           </Route>
 
         </Routes>
