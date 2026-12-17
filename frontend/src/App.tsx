@@ -30,13 +30,13 @@ function App() {
 
           {/* Protected application routes */}
           <Route element={<ProtectedRoute />}>
-    <Route
-        element={
-            <WorkspaceProvider>
-                <MainLayout />
-            </WorkspaceProvider>
-        }
-    >
+            <Route
+                element={
+                    <WorkspaceProvider>
+                        <MainLayout />
+                    </WorkspaceProvider>
+                }
+            >
               <Route path="/" element={<DashboardPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
