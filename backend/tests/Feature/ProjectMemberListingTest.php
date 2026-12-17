@@ -207,7 +207,10 @@ class ProjectMemberListingTest extends TestCase
 
     public function test_project_members_can_be_searched_by_name_or_email(): void
     {
-        $owner = User::factory()->create();
+        $owner = User::factory()->create([
+            'name' => 'Project Owner',
+            'email' => 'owner@example.com',
+        ]);
 
         $company = $this->createCompany($owner);
         $project = $this->createProject($company, $owner);
