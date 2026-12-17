@@ -152,7 +152,7 @@ class IcepModuleRegistry
             'icon' => 'construction',
             'route' => '/site-management',
             'permissions' => [
-                'site-management.view',
+                'site_management.view',
             ],
         ],
 
