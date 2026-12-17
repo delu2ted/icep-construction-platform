@@ -64,6 +64,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     }
 
     const selectCompany = async (companyId: string) => {
+        // Fetch companies if the local state has not loaded yet
         const company = companies.find((item) => item.id === companyId)
 
         if (!company) {
