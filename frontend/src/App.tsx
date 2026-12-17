@@ -16,6 +16,8 @@ import TeamPage from './pages/team/TeamPage'
 import LoginPage from './pages/auth/LoginPage'
 
 import { WorkspaceProvider } from './contexts/WorkspaceContext'
+import RegisterPage from './pages/auth/RegisterPage'
+
 
 function App() {
   return (
