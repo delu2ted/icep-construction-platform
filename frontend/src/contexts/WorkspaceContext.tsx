@@ -273,6 +273,9 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
                 error,
                 selectCompany,
                 selectProject,
+                createCompany(data) {
+                    
+                },
                 refreshModules,
             }}
         >
