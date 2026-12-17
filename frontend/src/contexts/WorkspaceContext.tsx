@@ -1,0 +1,236 @@
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+    type ReactNode,
+} from 'react'
+
+import { useAuth } from './AuthContext'
+
+import workspaceService, {
+    type Company,
+    type Project,
+    type IcepModule,
+} from '../services/workspaceService'
+
+interface WorkspaceContextType {
+    companies: Company[]
+    projects: Project[]
+    modules: IcepModule[]
+    selectedCompany: Company | null
+    selectedProject: Project | null
+    isLoading: boolean
+    error: string | null
+    selectCompany: (companyId: string) => Promise<void>
+    selectProject: (projectId: string) => Promise<void>
+    refreshModules: () => Promise<void>
+}
+
+const WorkspaceContext = createContext<WorkspaceContextType | undefined>(
+    undefined,
+)
+
+interface WorkspaceProviderProps {
+    children: ReactNode
+}
+
+export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
+    const { isAuthenticated } = useAuth()
+
+    const [companies, setCompanies] = useState<Company[]>([])
+    const [projects, setProjects] = useState<Project[]>([])
+    const [modules, setModules] = useState<IcepModule[]>([])
+
+    const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
+    const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+
+    const [isLoading, setIsLoading] = useState(true)
+    const [error, setError] = useState<string | null>(null)
+
+    const refreshModules = async () => {
+        if (!localStorage.getItem('icep_company_id')) {
+            setModules([])
+            return
+        }
+
+        try {
+            const availableModules = await workspaceService.getModules()
+            setModules(availableModules)
+        } catch {
+            setModules([])
+            throw new Error('Unable to load available modules.')
+        }
+    }
+
+    const selectCompany = async (companyId: string) => {
+        const company = companies.find((item) => item.id === companyId)
+
+        if (!company) {
+            throw new Error('The selected company is unavailable.')
+        }
+
+        localStorage.setItem('icep_company_id', companyId)
+        localStorage.removeItem('icep_project_id')
+
+        setSelectedCompany(company)
+        setSelectedProject(null)
+        setProjects([])
+        setModules([])
+
+        try {
+            await workspaceService.selectCompany(companyId)
+
+            const companyProjects = await workspaceService.getProjects(companyId)
+
+            setProjects(companyProjects)
+
+            await refreshModules()
+        } catch (err) {
+            localStorage.removeItem('icep_company_id')
+            localStorage.removeItem('icep_project_id')
+
+            setSelectedCompany(null)
+            setSelectedProject(null)
+            setProjects([])
+            setModules([])
+
+            throw err
+        }
+    }
+
+    const selectProject = async (projectId: string) => {
+        if (!selectedCompany) {
+            throw new Error('Select a company first.')
+        }
+
+        const project = projects.find((item) => item.id === projectId)
+
+        if (!project) {
+            throw new Error('The selected project is unavailable.')
+        }
+
+        localStorage.setItem('icep_project_id', projectId)
+        setSelectedProject(project)
+        setModules([])
+
+        try {
+            await workspaceService.selectProject(
+                selectedCompany.id,
+                projectId,
+            )
+
+            await refreshModules()
+        } catch (err) {
+            localStorage.removeItem('icep_project_id')
+            setSelectedProject(null)
+            setModules([])
+
+            throw err
+        }
+    }
+
+    useEffect(() => {
+        const initializeWorkspace = async () => {
+            if (!isAuthenticated) {
+                setCompanies([])
+                setProjects([])
+                setModules([])
+                setSelectedCompany(null)
+                setSelectedProject(null)
+                setIsLoading(false)
+                return
+            }
+
+            setIsLoading(true)
+            setError(null)
+
+            try {
+                const userCompanies = await workspaceService.getCompanies()
+                setCompanies(userCompanies)
+
+                const storedCompanyId = localStorage.getItem('icep_company_id')
+                const storedProjectId = localStorage.getItem('icep_project_id')
+
+                if (storedCompanyId) {
+                    const company = userCompanies.find(
+                        (item) => item.id === storedCompanyId,
+                    )
+
+                    if (company) {
+                        const context = await workspaceService.getContext()
+
+                        if (context.company) {
+                            setSelectedCompany(company)
+
+                            const companyProjects =
+                                await workspaceService.getProjects(company.id)
+
+                            setProjects(companyProjects)
+
+                            if (storedProjectId) {
+                                const project = companyProjects.find(
+                                    (item) => item.id === storedProjectId,
+                                )
+
+                                if (project && context.project) {
+                                    setSelectedProject(project)
+                                } else {
+                                    localStorage.removeItem('icep_project_id')
+                                }
+                            }
+
+                            await refreshModules()
+                        } else {
+                            localStorage.removeItem('icep_company_id')
+                            localStorage.removeItem('icep_project_id')
+                        }
+                    } else {
+                        localStorage.removeItem('icep_company_id')
+                        localStorage.removeItem('icep_project_id')
+                    }
+                }
+
+                if (!localStorage.getItem('icep_company_id') && userCompanies.length > 0) {
+                    await selectCompany(userCompanies[0].id)
+                }
+            } catch (err) {
+                console.error('Workspace initialization failed:', err)
+                setError('Unable to initialize your workspace.')
+            } finally {
+                setIsLoading(false)
+            }
+        }
+
+        initializeWorkspace()
+    }, [isAuthenticated])
+
+    return (
+        <WorkspaceContext.Provider
+            value={{
+                companies,
+                projects,
+                modules,
+                selectedCompany,
+                selectedProject,
+                isLoading,
+                error,
+                selectCompany,
+                selectProject,
+                refreshModules,
+            }}
+        >
+            {children}
+        </WorkspaceContext.Provider>
+    )
+}
+
+export function useWorkspace() {
+    const context = useContext(WorkspaceContext)
+
+    if (!context) {
+        throw new Error('useWorkspace must be used within a WorkspaceProvider')
+    }
+
+    return context
+}
