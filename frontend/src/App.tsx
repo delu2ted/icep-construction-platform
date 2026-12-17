@@ -34,22 +34,25 @@ function App() {
 
           {/* Protected application routes */}
           <Route element={<ProtectedRoute />}>
-            <Route
-                element={
-                    <WorkspaceProvider>
-                        <MainLayout />
-                    </WorkspaceProvider>
-                }
-            >
-              <Route path="/" element={<DashboardPage />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/documents" element={<DocumentsPage />} />
-              <Route path="/drawings" element={<DrawingsPage />} />
-              <Route path="/tasks" element={<TasksPage />} />
-              <Route path="/team" element={<TeamPage />} />
-              
-            </Route>
+    <Route
+        element={
+            <WorkspaceProvider>
+                <Routes>
+                    <Route path="/onboarding/company" element={<CompanyOnboardingPage />} />
+                </Routes>
+                <MainLayout />
+            </WorkspaceProvider>
+        }
+    >
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/documents" element={<DocumentsPage />} />
+        <Route path="/drawings" element={<DrawingsPage />} />
+        <Route path="/tasks" element={<TasksPage />} />
+        <Route path="/team" element={<TeamPage />} />
+    </Route>
+</Route>
             <Route
                 element={
                     <WorkspaceProvider>
