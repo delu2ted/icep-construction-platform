@@ -25,6 +25,7 @@ interface WorkspaceContextType {
     error: string | null
     selectCompany: (companyId: string) => Promise<void>
     selectProject: (projectId: string) => Promise<void>
+    createCompany: (data: CreateCompanyData) => Promise<void>
     refreshModules: () => Promise<void>
 }
 
