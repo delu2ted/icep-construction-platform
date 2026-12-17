@@ -53,17 +53,7 @@ function App() {
         <Route path="/team" element={<TeamPage />} />
     </Route>
 </Route>
-            <Route
-                element={
-                    <WorkspaceProvider>
-                        <CompanyOnboardingPage />
-                    </WorkspaceProvider>
-                }
-            >
-                <Route path="/onboarding/company" element={<CompanyOnboardingPage />} />
-            </Route>
 
-          </Route>
 
         </Routes>
       </BrowserRouter>
