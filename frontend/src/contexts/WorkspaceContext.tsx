@@ -12,6 +12,7 @@ import workspaceService, {
     type Company,
     type Project,
     type IcepModule,
+    type CreateCompanyData,
 } from '../services/workspaceService'
 
 interface WorkspaceContextType {
