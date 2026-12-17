@@ -25,6 +25,8 @@ return [
         'Content-Type',
         'Origin',
         'X-Requested-With',
+        'X-ICEP-Company-ID',
+        'X-ICEP-Project-ID',
     ],
 
     'exposed_headers' => [],
