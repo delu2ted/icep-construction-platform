@@ -11,6 +11,18 @@ export interface Company {
     membership_status: string
 }
 
+export interface CreateCompanyData {
+    name: string
+    legal_name?: string
+    registration_number?: string
+    country_code: string
+    default_currency?: string
+    timezone?: string
+    contact_email?: string
+    phone?: string
+    website?: string
+}
+
 export interface Project {
     id: string
     company_id: string
