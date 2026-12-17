@@ -1,0 +1,100 @@
+import api from './api'
+
+export interface Company {
+    id: string
+    name: string
+    slug: string
+    country_code: string
+    currency: string
+    timezone: string | null
+    status: string
+    membership_status: string
+}
+
+export interface Project {
+    id: string
+    company_id: string
+    name: string
+    code: string
+    project_type: string | null
+    location: string | null
+    status: string
+    start_date: string | null
+    expected_end_date: string | null
+    actual_end_date: string | null
+}
+
+export interface WorkspaceContextData {
+    company: Company | null
+    project: Project | null
+}
+
+export interface IcepModule {
+    key: string
+    name: string
+    description: string
+    scope: 'company' | 'project'
+    group: string
+    icon: string
+    route: string
+}
+
+const workspaceService = {
+    async getCompanies(): Promise<Company[]> {
+        const response = await api.get<{ data: Company[] }>('/companies')
+
+        return response.data.data
+    },
+
+    async getProjects(companyId: string): Promise<Project[]> {
+        const response = await api.get<{ data: Project[] }>(
+            `/companies/${companyId}/projects`,
+        )
+
+        return response.data.data
+    },
+
+    async selectCompany(companyId: string): Promise<WorkspaceContextData> {
+        const response = await api.put<{
+            data: WorkspaceContextData
+        }>('/context/company', {
+            company_id: companyId,
+        })
+
+        return response.data.data
+    },
+
+    async selectProject(
+        companyId: string,
+        projectId: string,
+    ): Promise<WorkspaceContextData> {
+        const response = await api.put<{
+            data: WorkspaceContextData
+        }>('/context/project', {
+            company_id: companyId,
+            project_id: projectId,
+        })
+
+        return response.data.data
+    },
+
+    async getContext(): Promise<WorkspaceContextData> {
+        const response = await api.get<{
+            data: WorkspaceContextData
+        }>('/context')
+
+        return response.data.data
+    },
+
+    async getModules(): Promise<IcepModule[]> {
+        const response = await api.get<{
+            data: {
+                modules: IcepModule[]
+            }
+        }>('/modules')
+
+        return response.data.data.modules
+    },
+}
+
+export default workspaceService
