@@ -1,7 +1,7 @@
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom'
 
 import { AuthProvider } from './contexts/AuthContext'
-import { WorkspaceProvider } from './contexts/WorkspaceContext'
+import { WorkspaceProvider, useWorkspace } from './contexts/WorkspaceContext'
 
 import MainLayout from './layouts/MainLayout'
 
@@ -28,6 +28,45 @@ function WorkspaceRoutes() {
     )
 }
 
+function LoadingWorkspace() {
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-[#F8F9FA]">
+            <p className="text-sm font-medium text-[#0A143A]">
+                Loading your workspace...
+            </p>
+        </div>
+    )
+}
+
+function CompanyRequiredRoute() {
+    const { selectedCompany, isLoading } = useWorkspace()
+
+    if (isLoading) {
+        return <LoadingWorkspace />
+    }
+
+    if (!selectedCompany) {
+        return <Navigate to="/onboarding/company" replace />
+    }
+
+    return <MainLayout />
+}
+
+function CompanyOnboardingRoute() {
+    const { selectedCompany, isLoading } = useWorkspace()
+
+    if (isLoading) {
+        return <LoadingWorkspace />
+    }
+
+    if (selectedCompany) {
+        return <Navigate to="/dashboard" replace />
+    }
+
+    return <CompanyOnboardingPage />
+}
+
+
 function App() {
     return (
         <AuthProvider>
@@ -40,18 +79,18 @@ function App() {
                         <Route path="/register" element={<RegisterPage />} />
                     </Route>
 
-                    {/* Protected application routes */}
+                    {/* Protected routes */}
                     <Route element={<ProtectedRoute />}>
                         <Route element={<WorkspaceRoutes />}>
 
-                            {/* Company onboarding - without MainLayout */}
+                            {/* Company onboarding */}
                             <Route
                                 path="/onboarding/company"
-                                element={<CompanyOnboardingPage />}
+                                element={<CompanyOnboardingRoute />}
                             />
 
-                            {/* Main application layout */}
-                            <Route element={<MainLayout />}>
+                            {/* Company workspace routes */}
+                            <Route element={<CompanyRequiredRoute />}>
                                 <Route path="/" element={<DashboardPage />} />
                                 <Route path="/dashboard" element={<DashboardPage />} />
                                 <Route path="/projects" element={<ProjectsPage />} />
