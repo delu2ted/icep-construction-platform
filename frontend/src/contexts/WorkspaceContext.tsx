@@ -46,48 +46,48 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
 
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
     const createCompany = async (data: CreateCompanyData) => {
-    const company = await workspaceService.createCompany(data)
+        const company = await workspaceService.createCompany(data)
 
-    // Refresh the company list after successful creation.
-    const updatedCompanies = await workspaceService.getCompanies()
+        // Refresh the company list after successful creation.
+        const updatedCompanies = await workspaceService.getCompanies()
 
-    setCompanies(updatedCompanies)
+        setCompanies(updatedCompanies)
 
-    const createdCompany = updatedCompanies.find(
-        (item) => item.id === company.id,
-    ) ?? company
+        const createdCompany = updatedCompanies.find(
+            (item) => item.id === company.id,
+        ) ?? company
 
-    // Activate the newly created company.
-    localStorage.setItem('icep_company_id', createdCompany.id)
-    localStorage.removeItem('icep_project_id')
-
-    setSelectedCompany(createdCompany)
-    setSelectedProject(null)
-    setProjects([])
-    setModules([])
-
-    try {
-        await workspaceService.selectCompany(createdCompany.id)
-
-        const companyProjects = await workspaceService.getProjects(
-            createdCompany.id,
-        )
-
-        setProjects(companyProjects)
-
-        await refreshModules()
-    } catch (err) {
-        localStorage.removeItem('icep_company_id')
+        // Activate the newly created company.
+        localStorage.setItem('icep_company_id', createdCompany.id)
         localStorage.removeItem('icep_project_id')
 
-        setSelectedCompany(null)
+        setSelectedCompany(createdCompany)
         setSelectedProject(null)
         setProjects([])
         setModules([])
 
-        throw err
+        try {
+            await workspaceService.selectCompany(createdCompany.id)
+
+            const companyProjects = await workspaceService.getProjects(
+                createdCompany.id,
+            )
+
+            setProjects(companyProjects)
+
+            await refreshModules()
+        } catch (err) {
+            localStorage.removeItem('icep_company_id')
+            localStorage.removeItem('icep_project_id')
+
+            setSelectedCompany(null)
+            setSelectedProject(null)
+            setProjects([])
+            setModules([])
+
+            throw err
+        }
     }
-}
     const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
     const [isLoading, setIsLoading] = useState(true)
