@@ -58,6 +58,35 @@ const workspaceService = {
         return response.data.data
     },
 
+    async createCompany(data: CreateCompanyData): Promise<Company> {
+    const response = await api.post<{
+        message: string
+        data: {
+            id: string
+            name: string
+            slug: string
+            country_code: string
+            default_currency: string
+            timezone: string | null
+            status: string
+            membership_status: string
+        }
+    }>('/companies', data)
+
+    const company = response.data.data
+
+    return {
+        id: company.id,
+        name: company.name,
+        slug: company.slug,
+        country_code: company.country_code,
+        currency: company.default_currency,
+        timezone: company.timezone,
+        status: company.status,
+        membership_status: company.membership_status,
+    }
+},
+
     async getProjects(companyId: string): Promise<Project[]> {
         const response = await api.get<{ data: Project[] }>(
             `/companies/${companyId}/projects`,
