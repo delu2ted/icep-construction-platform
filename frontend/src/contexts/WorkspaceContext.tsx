@@ -73,6 +73,14 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
             setCompanies(availableCompanies)
         }
 
+        const company = availableCompanies.find(
+            (item) => item.id === companyId,
+        )
+
+        if (!company) {
+            throw new Error('The selected company is unavailable.')
+        }
+
         localStorage.setItem('icep_company_id', companyId)
         localStorage.removeItem('icep_project_id')
 
