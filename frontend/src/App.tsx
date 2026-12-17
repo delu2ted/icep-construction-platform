@@ -15,6 +15,8 @@ import TasksPage from './pages/tasks/TasksPage'
 import TeamPage from './pages/team/TeamPage'
 import LoginPage from './pages/auth/LoginPage'
 
+import { WorkspaceProvider } from './contexts/WorkspaceContext'
+
 function App() {
   return (
     <AuthProvider>
