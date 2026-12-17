@@ -54,6 +54,12 @@ class CompanySetupService
             // 4. Define initial company-owner permissions.
             $permissions = [
                 [
+                    'name' => 'Create Projects',
+                    'slug' => 'projects.create',
+                    'module' => 'projects',
+                    'description' => 'Create projects within the company.',
+                ],
+                [
                     'name' => 'View Company',
                     'slug' => 'companies.view',
                     'module' => 'companies',
