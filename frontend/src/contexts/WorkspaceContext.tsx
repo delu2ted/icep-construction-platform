@@ -65,10 +65,12 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
 
     const selectCompany = async (companyId: string) => {
         // Fetch companies if the local state has not loaded yet
-        const availableCompanies = companies.length((item) => item.id === companyId)
+        const availableCompanies = companies.length > 0
+            ? companies
+            : await workspaceService.getCompanies()
 
-        if (!company) {
-            throw new Error('The selected company is unavailable.')
+        if (companies.length === 0) {
+            setCompanies(availableCompanies)
         }
 
         localStorage.setItem('icep_company_id', companyId)
