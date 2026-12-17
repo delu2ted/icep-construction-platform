@@ -48,8 +48,7 @@ function App() {
               <Route path="/drawings" element={<DrawingsPage />} />
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/team" element={<TeamPage />} />
-              <Route path="/onboarding/company" element={<CompanyOnboardingPage />}
-/>
+              
             </Route>
           </Route>
 
