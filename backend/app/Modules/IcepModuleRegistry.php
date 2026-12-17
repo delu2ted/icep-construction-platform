@@ -102,9 +102,9 @@ class IcepModuleRegistry
             'scope' => 'project',
             'group' => 'professional',
             'icon' => 'calculator',
-            'route' => '/quantity-surveying',
+            'route' => '/quantity_surveying',
             'permissions' => [
-                'quantity-surveying.view',
+                'quantity_surveying.view',
             ],
         ],
 
