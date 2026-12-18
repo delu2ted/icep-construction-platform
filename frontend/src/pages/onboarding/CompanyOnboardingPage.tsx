@@ -90,47 +90,59 @@ function CompanyOnboardingPage() {
     }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault()
+    event.preventDefault()
 
-        setError('')
-        setIsSubmitting(true)
-
-        try {
-            await createCompany({
-                name: name.trim(),
-                legal_name: legalName.trim() || undefined,
-                registration_number: registrationNumber.trim() || undefined,
-                country_code: countryCode,
-                default_currency: currency,
-                timezone,
-                contact_email: contactEmail.trim() || undefined,
-                phone: phone.trim() || undefined,
-                website: website.trim() || undefined,
-            })
-
-            navigate('/dashboard', { replace: true })
-        } catch (err) {
-            if (axios.isAxiosError(err)) {
-                const errors = err.response?.data?.errors
-
-                if (errors) {
-                    const firstError = Object.values(errors).flat()[0]
-                    setError(String(firstError))
-                } else {
-                    setError(
-                        err.response?.data?.message ??
-                        'Unable to create your company. Please try again.',
-                    )
-                }
-            } else if (err instanceof Error) {
-                setError(err.message)
-            } else {
-                setError('An unexpected error occurred.')
-            }
-        } finally {
-            setIsSubmitting(false)
-        }
+    if (submissionLock.current) {
+        return
     }
+
+    submissionLock.current = true
+    setError('')
+    setIsSubmitting(true)
+
+    const companyData: CreateCompanyData = {
+        name: name.trim(),
+        legal_name: legalName.trim() || undefined,
+        registration_number: registrationNumber.trim() || undefined,
+        country_code: countryCode,
+        default_currency: currency,
+        timezone,
+        contact_email: contactEmail.trim() || undefined,
+        phone: phone.trim() || undefined,
+        website: website.trim() || undefined,
+    }
+
+    try {
+        const idempotencyKey = getCompanyCreationKey(companyData)
+
+        await createCompany(companyData, idempotencyKey)
+
+        sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY)
+
+        navigate('/dashboard', { replace: true })
+    } catch (err) {
+        if (axios.isAxiosError(err)) {
+            const errors = err.response?.data?.errors
+
+            if (errors) {
+                const firstError = Object.values(errors).flat()[0]
+                setError(String(firstError))
+            } else {
+                setError(
+                    err.response?.data?.message ??
+                    'Unable to create your company. Please try again.',
+                )
+            }
+        } else if (err instanceof Error) {
+            setError(err.message)
+        } else {
+            setError('An unexpected error occurred.')
+        }
+    } finally {
+        submissionLock.current = false
+        setIsSubmitting(false)
+    }
+}
 
     const inputClass =
         'w-full border border-gray-300 bg-white px-3 py-3 text-sm outline-none transition focus:border-[#0A143A]'
