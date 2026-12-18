@@ -77,6 +77,7 @@ function CompanyOnboardingPage() {
 
     const [error, setError] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const submissionLock = useRef(false)
 
     const handleCountryChange = (code: string) => {
         const country = countries.find((item) => item.code === code)
