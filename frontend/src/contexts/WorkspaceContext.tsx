@@ -25,7 +25,7 @@ interface WorkspaceContextType {
     error: string | null
     selectCompany: (companyId: string) => Promise<void>
     selectProject: (projectId: string) => Promise<void>
-    createCompany: (data: CreateCompanyData) => Promise<void>
+    createCompany: (data: CreateCompanyData, idempotencyKey: string,) => Promise<void>
     refreshModules: () => Promise<void>
 }
 
@@ -45,7 +45,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     const [modules, setModules] = useState<IcepModule[]>([])
 
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
-    
+
     const createCompany = async (data: CreateCompanyData, idempotencyKey: string,) => {
         // Create the company on the backend.
         const company = await workspaceService.createCompany(data, idempotencyKey,)
