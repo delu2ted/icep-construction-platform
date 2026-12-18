@@ -60,9 +60,16 @@ class CompanyController extends Controller
         StoreCompanyRequest $request,
         CompanySetupService $companySetupService
     ): JsonResponse {
-        $company = $companySetupService->createCompany(
+        // Validate the idempotency key supplied by the client.
+        $validated = Validator::make(
+            ['key' => $request->header('Idempotency-Key')],
+            ['key' => ['required', 'uuid']]
+        )->validate();
+
+        $company = $companySetupService->createCompanyIdempotently(
             $request->user(),
-            $request->validated()
+            $request->validated(),
+            $validated['key']
         );
 
         return response()->json([
