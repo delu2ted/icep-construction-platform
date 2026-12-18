@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import type { CreateCompanyData } from '../../services/workspaceService'
 import { useNavigate } from 'react-router-dom'
 import {
     Building2,
@@ -26,6 +27,39 @@ const countries = [
     { name: 'United States', code: 'US', currency: 'USD', timezone: 'America/New_York' },
     { name: 'United Kingdom', code: 'GB', currency: 'GBP', timezone: 'Europe/London' },
 ]
+
+const IDEMPOTENCY_STORAGE_KEY = 'icep_company_creation'
+
+function getCompanyCreationKey(data: CreateCompanyData): string {
+    const fingerprint = JSON.stringify(data)
+
+    const storedValue = sessionStorage.getItem(IDEMPOTENCY_STORAGE_KEY)
+
+    if (storedValue) {
+        try {
+            const stored = JSON.parse(storedValue) as {
+                fingerprint: string
+                key: string
+            }
+
+            if (stored.fingerprint === fingerprint) {
+                return stored.key
+            }
+        } catch {
+            sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY)
+        }
+    }
+
+    const key = crypto.randomUUID()
+
+    sessionStorage.setItem(
+        IDEMPOTENCY_STORAGE_KEY,
+        JSON.stringify({ fingerprint, key }),
+    )
+
+    return key
+}
+
 
 function CompanyOnboardingPage() {
     const navigate = useNavigate()
