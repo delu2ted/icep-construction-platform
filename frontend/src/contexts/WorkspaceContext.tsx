@@ -47,7 +47,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
     const createCompany = async (data: CreateCompanyData, idempotencyKey: string,) => {
         // Create the company on the backend.
-        const company = await workspaceService.createCompany(data)
+        const company = await workspaceService.createCompany(data, idempotencyKey,)
 
         // Immediately establish the new company as the selected company.
         localStorage.setItem('icep_company_id', company.id)
