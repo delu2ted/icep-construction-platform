@@ -45,7 +45,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     const [modules, setModules] = useState<IcepModule[]>([])
 
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
-    const createCompany = async (data: CreateCompanyData) => {
+    const createCompany = async (data: CreateCompanyData, idempotencyKey: string,) => {
         // Create the company on the backend.
         const company = await workspaceService.createCompany(data)
 
