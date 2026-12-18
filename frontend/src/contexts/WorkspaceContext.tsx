@@ -46,62 +46,47 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
 
     const [selectedCompany, setSelectedCompany] = useState<Company | null>(null)
     const createCompany = async (data: CreateCompanyData) => {
-        // Create the company on the backend.
         const company = await workspaceService.createCompany(data)
 
-        // Immediately establish the new company as the selected company.
-        localStorage.setItem('icep_company_id', company.id)
+        // Refresh the company list after successful creation.
+        const updatedCompanies = await workspaceService.getCompanies()
+
+        setCompanies(updatedCompanies)
+
+        const createdCompany = updatedCompanies.find(
+            (item) => item.id === company.id,
+        ) ?? company
+
+        // Activate the newly created company.
+        localStorage.setItem('icep_company_id', createdCompany.id)
         localStorage.removeItem('icep_project_id')
 
-        setSelectedCompany(company)
+        setSelectedCompany(createdCompany)
         setSelectedProject(null)
         setProjects([])
         setModules([])
 
-        // Update the local company list.
-        setCompanies((previousCompanies) => {
-            const alreadyExists = previousCompanies.some(
-                (item) => item.id === company.id,
+        try {
+            await workspaceService.selectCompany(createdCompany.id)
+
+            const companyProjects = await workspaceService.getProjects(
+                createdCompany.id,
             )
 
-            return alreadyExists
-                ? previousCompanies
-                : [...previousCompanies, company]
-        })
-
-        // Refresh the company list without treating failure as creation failure.
-        try {
-            const updatedCompanies = await workspaceService.getCompanies()
-            setCompanies(updatedCompanies)
-
-            const createdCompany = updatedCompanies.find(
-                (item) => item.id === company.id,
-            )
-
-            if (createdCompany) {
-                setSelectedCompany(createdCompany)
-            }
-        } catch {
-            // Keep the successfully created company in the local state.
-        }
-
-        // Load the newly created company's workspace context.
-        try {
-            await workspaceService.selectCompany(company.id)
-
-            const companyProjects = await workspaceService.getProjects(company.id)
             setProjects(companyProjects)
 
             await refreshModules()
+        } catch (err) {
+            localStorage.removeItem('icep_company_id')
+            localStorage.removeItem('icep_project_id')
 
-            setError(null)
-        } catch {
-            // Do not undo successful company creation.
-            // The selected company remains available for a subsequent retry.
-            setError('Company created, but some workspace information could not be loaded. Please refresh the page.')
+            setSelectedCompany(null)
+            setSelectedProject(null)
+            setProjects([])
+            setModules([])
+
+            throw err
         }
-
-        return company
     }
     const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
