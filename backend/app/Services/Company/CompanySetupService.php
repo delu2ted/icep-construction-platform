@@ -14,6 +14,71 @@ use App\Models\IdempotencyKey;
 class CompanySetupService
 {
     /**
+     * Create a company using an idempotency key.
+     *
+     * Repeated requests with the same key and payload return
+     * the company created by the original request.
+     */
+    public function createCompanyIdempotently(
+        User $user,
+        array $data,
+        string $key
+    ): Company {
+        return DB::transaction(function () use ($user, $data, $key) {
+            // Generate a consistent hash of the request payload.
+            $normalizedData = $data;
+            ksort($normalizedData);
+
+            $requestHash = hash(
+                'sha256',
+                json_encode($normalizedData, JSON_THROW_ON_ERROR)
+            );
+
+            // Attempt to register the request.
+            // The unique constraint handles simultaneous requests.
+            IdempotencyKey::insertOrIgnore([
+                'id' => (string) Str::uuid(),
+                'user_id' => $user->id,
+                'key' => $key,
+                'request_hash' => $requestHash,
+                'company_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // Lock the request record while processing it.
+            $idempotencyRecord = IdempotencyKey::query()
+                ->where('user_id', $user->id)
+                ->where('key', $key)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Do not allow the same key to represent different data.
+            if (! hash_equals(
+                $idempotencyRecord->request_hash,
+                $requestHash
+            )) {
+                abort(409, 'This idempotency key has already been used with different request data.');
+            }
+
+            // Return the company from the original request.
+            if ($idempotencyRecord->company_id !== null) {
+                return Company::findOrFail($idempotencyRecord->company_id);
+            }
+
+            // Create the company using the existing setup process.
+            $company = $this->createCompany($user, $data);
+
+            // Save the result against the request key.
+            $idempotencyRecord->update([
+                'company_id' => $company->id,
+            ]);
+
+            return $company;
+        });
+    }
+    
+    /**
      * Create a company and assign its creator as the first owner.
      */
     public function createCompany(User $user, array $data): Company
