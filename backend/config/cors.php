@@ -27,6 +27,7 @@ return [
         'X-Requested-With',
         'X-ICEP-Company-ID',
         'X-ICEP-Project-ID',
+        'Idempotency-Key',
     ],
 
     'exposed_headers' => [],
