@@ -205,38 +205,38 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     }
 
     const createProject = async (data: CreateProjectData): Promise<Project> => {
-    if (!selectedCompany) {
-        throw new Error('Select a company before creating a project.')
-    }
+        if (!selectedCompany) {
+            throw new Error('Select a company before creating a project.')
+        }
 
-    const project = await workspaceService.createProject(
-        selectedCompany.id,
-        data,
-    )
-
-    setProjects((previousProjects) => [
-        ...previousProjects,
-        project,
-    ])
-
-    try {
-        await workspaceService.selectProject(
+        const project = await workspaceService.createProject(
             selectedCompany.id,
-            project.id,
+            data,
         )
 
-        localStorage.setItem('icep_project_id', project.id)
-        setSelectedProject(project)
+        setProjects((previousProjects) => [
+            ...previousProjects,
+            project,
+        ])
 
-        await refreshModules()
-    } catch (err) {
-        // The project was created successfully.
-        // Keep it in the projects list even if context selection fails.
-        console.error('Project created, but context selection failed:', err)
+        try {
+            await workspaceService.selectProject(
+                selectedCompany.id,
+                project.id,
+            )
+
+            localStorage.setItem('icep_project_id', project.id)
+            setSelectedProject(project)
+
+            await refreshModules()
+        } catch (err) {
+            // The project was created successfully.
+            // Keep it in the projects list even if context selection fails.
+            console.error('Project created, but context selection failed:', err)
+        }
+
+        return project
     }
-
-    return project
-}
 
     useEffect(() => {
         const initializeWorkspace = async () => {
@@ -326,6 +326,7 @@ export function WorkspaceProvider({ children }: WorkspaceProviderProps) {
                 selectCompany,
                 selectProject,
                 createCompany,
+                createProject,
                 refreshModules,
             }}
         >
