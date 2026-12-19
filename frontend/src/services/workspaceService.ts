@@ -36,6 +36,20 @@ export interface Project {
     actual_end_date: string | null
 }
 
+export interface CreateProjectData {
+    name: string
+    code: string
+    description?: string
+    project_type?: string
+    client_name?: string
+    location?: string
+    country_code?: string
+    currency?: string
+    status?: string
+    start_date?: string
+    expected_end_date?: string
+}
+
 export interface WorkspaceContextData {
     company: Company | null
     project: Project | null
