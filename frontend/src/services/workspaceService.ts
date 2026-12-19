@@ -116,6 +116,21 @@ const workspaceService = {
         return response.data.data
     },
 
+    async createProject(
+        companyId: string,
+        data: CreateProjectData,
+    ): Promise<Project> {
+        const response = await api.post<{
+            message: string
+            data: Project
+        }>(
+            `/companies/${companyId}/projects`,
+            data,
+        )
+
+        return response.data.data
+    },
+
     async selectCompany(companyId: string): Promise<WorkspaceContextData> {
         const response = await api.put<{
             data: WorkspaceContextData
