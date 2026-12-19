@@ -100,6 +100,7 @@ function App() {
                                 <Route path="/drawings" element={<DrawingsPage />} />
                                 <Route path="/tasks" element={<TasksPage />} />
                                 <Route path="/team" element={<TeamPage />} />
+                                <Route path="/projects/create" element={<CreateProjectPage />} />
                             </Route>
 
                         </Route>
