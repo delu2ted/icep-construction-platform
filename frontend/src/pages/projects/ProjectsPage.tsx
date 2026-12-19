@@ -21,17 +21,22 @@ const statusStyles: Record<string, string> = {
     cancelled: 'bg-red-100 text-red-700',
 }
 
-function formatDate(date: string | null) {
-    if (!date) return 'Not specified'
+const formatDate = (date: string | null | undefined) => {
+    if (!date) {
+        return 'Not set'
+    }
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString(
-        undefined,
-        {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        },
-    )
+    const parsedDate = new Date(date)
+
+    if (Number.isNaN(parsedDate.getTime())) {
+        return 'Not set'
+    }
+
+    return parsedDate.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+    })
 }
 
 function ProjectsPage() {
