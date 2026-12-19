@@ -81,6 +81,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } finally {
       localStorage.removeItem('icep_token')
       localStorage.removeItem('icep_user')
+      localStorage.removeItem('icep_company_id')
+      localStorage.removeItem('icep_project_id')
+
       setUser(null)
     }
   }
