@@ -1,14 +1,18 @@
+import { useState } from 'react'
+
 import {
     Activity,
     BarChart3,
     BookOpen,
     Building2,
     CalendarDays,
+    ChevronDown,
     ClipboardList,
     FileText,
     FolderKanban,
     HardHat,
     LayoutDashboard,
+    LogOut,
     Package,
     Settings,
     ShieldCheck,
@@ -20,7 +24,7 @@ import {
     type LucideIcon,
 } from 'lucide-react'
 
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 
 import { useWorkspace } from '../../contexts/WorkspaceContext'
 import { useAuth } from '../../contexts/AuthContext'
@@ -53,7 +57,12 @@ const groupLabels: Record<string, string> = {
 
 function Sidebar() {
     const { modules, isLoading } = useWorkspace()
-    const { user } = useAuth()
+    const { user, logout } = useAuth()
+
+    const navigate = useNavigate()
+
+    const [isProfileOpen, setIsProfileOpen] = useState(false)
+    const [isLoggingOut, setIsLoggingOut] = useState(false)
 
     const groupedModules = modules.reduce<Record<string, typeof modules>>(
         (groups, module) => {
@@ -74,6 +83,25 @@ function Sidebar() {
         'administration',
     ]
 
+    const handleLogout = async () => {
+        if (isLoggingOut) return
+
+        setIsLoggingOut(true)
+
+        try {
+            await logout()
+
+            navigate('/login', { replace: true })
+        } catch (error) {
+            console.error('Logout failed:', error)
+
+            // Local authentication is cleared by AuthContext's finally block.
+            navigate('/login', { replace: true })
+        } finally {
+            setIsLoggingOut(false)
+        }
+    }
+
     return (
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-[#0A143A] text-white lg:flex">
 
@@ -92,7 +120,7 @@ function Sidebar() {
                 </div>
             </div>
 
-            {/* Dynamic navigation */}
+            {/* Navigation */}
             <div className="flex-1 overflow-y-auto px-4 py-6">
 
                 {isLoading ? (
@@ -151,15 +179,52 @@ function Sidebar() {
 
             </div>
 
-            {/* Bottom section */}
-            <div className="border-t border-white/10 p-4">
+            {/* Profile section */}
+            <div className="relative border-t border-white/10 p-4">
 
-                <div className="flex items-center gap-3 bg-white/5 p-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#26C6DA] font-semibold text-[#0A143A]">
+                {isProfileOpen && (
+                    <div className="mb-2 border border-white/10 bg-[#16234A] p-2">
+
+                        <div className="border-b border-white/10 px-3 py-3">
+                            <p className="text-xs text-slate-400">
+                                Signed in as
+                            </p>
+
+                            <p className="mt-1 truncate text-sm font-semibold">
+                                {user?.name}
+                            </p>
+
+                            <p className="truncate text-xs text-slate-400">
+                                {user?.email}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            disabled={isLoggingOut}
+                            className="mt-2 flex w-full items-center gap-3 px-3 py-3 text-sm text-red-300 transition hover:bg-red-500/10 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <LogOut size={18} />
+
+                            {isLoggingOut ? 'Signing out...' : 'Sign out'}
+                        </button>
+
+                    </div>
+                )}
+
+                <button
+                    type="button"
+                    onClick={() => setIsProfileOpen(!isProfileOpen)}
+                    aria-expanded={isProfileOpen}
+                    aria-label="Open account menu"
+                    className="flex w-full items-center gap-3 bg-white/5 p-3 text-left transition hover:bg-white/10"
+                >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#26C6DA] font-semibold text-[#0A143A]">
                         {user?.name?.charAt(0).toUpperCase() ?? 'U'}
                     </div>
 
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">
                             {user?.name ?? 'User Account'}
                         </p>
@@ -168,7 +233,14 @@ function Sidebar() {
                             {user?.email ?? 'Workspace Member'}
                         </p>
                     </div>
-                </div>
+
+                    <ChevronDown
+                        size={17}
+                        className={`shrink-0 text-slate-400 transition ${
+                            isProfileOpen ? 'rotate-180' : ''
+                        }`}
+                    />
+                </button>
 
             </div>
         </aside>
