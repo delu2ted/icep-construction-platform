@@ -27,6 +27,7 @@ interface WorkspaceContextType {
     selectCompany: (companyId: string) => Promise<void>
     selectProject: (projectId: string) => Promise<void>
     createCompany: (data: CreateCompanyData, idempotencyKey: string,) => Promise<Company>
+    createProject: (data: CreateProjectData) => Promise<Project>
     refreshModules: () => Promise<void>
 }
 
