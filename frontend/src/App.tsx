@@ -19,6 +19,8 @@ import DrawingsPage from './pages/drawings/DrawingsPage'
 import TasksPage from './pages/tasks/TasksPage'
 import TeamPage from './pages/team/TeamPage'
 
+import CreateProjectPage from './pages/projects/CreateProjectPage'
+
 
 function WorkspaceRoutes() {
     return (
