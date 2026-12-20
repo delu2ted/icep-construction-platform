@@ -21,7 +21,12 @@ class AuthController extends Controller
             'profession' => [
                 'required',
                 'string',
-                'in:Civil Engineer,Structural Engineer,Mechanical Engineer,Electrical Engineer,Architect,Architectural Technician,Construction Project Manager,Site Engineer,Construction Supervisor,Quantity Surveyor,Procurement Officer,Finance Officer,Health and Safety Officer,Land Surveyor,Contractor,Construction Company Representative,Client,Guest,Other',
+                'in:Civil Engineer,Structural Engineer,Mechanical Engineer,
+                Electrical Engineer,Architect,Architectural Technician,
+                Construction Project Manager,Site Engineer,Construction Supervisor,
+                Quantity Surveyor,Procurement Officer,Finance Officer,
+                Health and Safety Officer,Land Surveyor,Contractor,
+                Construction Company Representative,Client,Guest,Other',
             ],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
