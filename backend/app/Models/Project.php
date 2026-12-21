@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 
 class Project extends Model
@@ -84,5 +85,13 @@ class Project extends Model
     public function roles(): HasMany
     {
         return $this->hasMany(Role::class);
+    }
+
+    public function sourceInitiation(): HasOne
+    {
+        return $this->hasOne(
+            ProjectInitiation::class,
+            'converted_project_id'
+        );
     }
 }
