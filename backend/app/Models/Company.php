@@ -61,5 +61,10 @@ class Company extends Model
     {
         return $this->hasMany(Project::class);
     }
-    
+
+    public function projectInitiations(): HasMany
+    {
+        return $this->hasMany(ProjectInitiation::class);
+    }
+        
 }
