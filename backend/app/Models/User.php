@@ -104,5 +104,14 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function submittedProjectInitiations(): HasMany
+    {
+        return $this->hasMany(ProjectInitiation::class, 'submitted_by');
+    }
+
+    public function assignedProjectInitiations(): HasMany
+    {
+        return $this->hasMany(ProjectInitiation::class, 'assigned_to');
+    }
     
 }
