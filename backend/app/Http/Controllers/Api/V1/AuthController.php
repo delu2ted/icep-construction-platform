@@ -21,7 +21,7 @@ class AuthController extends Controller
             'profession' => [
                 'required',
                 'string',
-                'in([Civil Engineer,Structural Engineer,Mechanical Engineer,
+                Rule::in([Civil Engineer,Structural Engineer,Mechanical Engineer,
                 Electrical Engineer,Architect,Architectural Technician,
                 Construction Project Manager,Site Engineer,Construction Supervisor,
                 Quantity Surveyor,Procurement Officer,Finance Officer,
