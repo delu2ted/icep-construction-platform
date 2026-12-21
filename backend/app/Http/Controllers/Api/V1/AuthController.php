@@ -26,7 +26,7 @@ class AuthController extends Controller
                 Construction Project Manager,Site Engineer,Construction Supervisor,
                 Quantity Surveyor,Procurement Officer,Finance Officer,
                 Health and Safety Officer,Land Surveyor,Contractor,
-                Construction Company Representative,Client,Guest,Other',
+                Construction Company Representative,Client,Guest,Other',]),
             ],
             'profession_other' => [
                 'nullable',
