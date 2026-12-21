@@ -7,16 +7,41 @@ import {
     LockKeyhole,
     Mail,
     User,
+    BriefcaseBusiness,
 } from 'lucide-react'
 import axios from 'axios'
 
 import { useAuth } from '../../contexts/AuthContext'
+
+const professions = [
+    'Civil Engineer',
+    'Structural Engineer',
+    'Mechanical Engineer',
+    'Electrical Engineer',
+    'Architect',
+    'Architectural Technician',
+    'Construction Project Manager',
+    'Site Engineer',
+    'Construction Supervisor',
+    'Quantity Surveyor',
+    'Procurement Officer',
+    'Finance Officer',
+    'Health and Safety Officer',
+    'Land Surveyor',
+    'Contractor',
+    'Construction Company Representative',
+    'Client',
+    'Guest',
+    'Other',
+]
 
 function RegisterPage() {
     const navigate = useNavigate()
     const { register } = useAuth()
 
     const [name, setName] = useState('')
+    const [profession, setProfession] = useState('')
+    const [professionOther, setProfessionOther] = useState('')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [passwordConfirmation, setPasswordConfirmation] = useState('')
@@ -39,9 +64,19 @@ function RegisterPage() {
             return
         }
 
+        if (profession === 'Other' && !professionOther.trim()) {
+            setError('Please specify your profession.')
+            setIsSubmitting(false)
+            return
+        }
+
         try {
             await register({
                 name,
+                profession,
+                profession_other: profession === 'Other'
+                    ? professionOther.trim()
+                    : '',
                 email,
                 password,
                 password_confirmation: passwordConfirmation,
@@ -166,11 +201,10 @@ function RegisterPage() {
                         </h2>
 
                         <p className="mt-3 text-sm text-gray-500">
-                            Register to access the ICEP construction platform.
+                            Join ICEP and connect with your construction projects.
                         </p>
                     </div>
 
-                    {/* Error message */}
                     {error && (
                         <div
                             role="alert"
@@ -207,6 +241,68 @@ function RegisterPage() {
                                 />
                             </div>
                         </div>
+
+                        {/* Profession */}
+                        <div>
+                            <label
+                                htmlFor="profession"
+                                className="mb-2 block text-sm font-semibold text-[#343A40]"
+                            >
+                                Profession / Area of interest
+                            </label>
+
+                            <div className="flex items-center border border-gray-300 px-3 focus-within:border-[#0A143A]">
+                                <BriefcaseBusiness size={18} className="shrink-0 text-gray-400" />
+
+                                <select
+                                    id="profession"
+                                    required
+                                    value={profession}
+                                    onChange={(event) => {
+                                        setProfession(event.target.value)
+                                        setProfessionOther('')
+                                    }}
+                                    className="w-full bg-white px-3 py-3 text-sm text-gray-700 outline-none"
+                                >
+                                    <option value="" disabled>
+                                        Select your profession
+                                    </option>
+
+                                    {professions.map((item) => (
+                                        <option key={item} value={item}>
+                                            {item}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <p className="mt-2 text-xs text-gray-500">
+                                Select the option that best describes your professional background or relationship with construction projects.
+                            </p>
+                        </div>
+
+                        {/* Other profession */}
+                        {profession === 'Other' && (
+                            <div>
+                                <label
+                                    htmlFor="profession_other"
+                                    className="mb-2 block text-sm font-semibold text-[#343A40]"
+                                >
+                                    Specify your profession
+                                </label>
+
+                                <input
+                                    id="profession_other"
+                                    type="text"
+                                    required
+                                    maxLength={150}
+                                    value={professionOther}
+                                    onChange={(event) => setProfessionOther(event.target.value)}
+                                    placeholder="Enter your profession"
+                                    className="w-full border border-gray-300 px-3 py-3 text-sm outline-none focus:border-[#0A143A]"
+                                />
+                            </div>
+                        )}
 
                         {/* Email */}
                         <div>
