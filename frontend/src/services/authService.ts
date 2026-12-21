@@ -3,6 +3,8 @@ import api from './api'
 export interface User {
   id: string
   name: string
+  profession: string | null
+  profession_other?: string | null
   email: string
 }
 
@@ -20,6 +22,8 @@ export interface LoginCredentials {
 
 export interface RegisterData {
   name: string
+  profession: string
+  profession_other?: string
   email: string
   password: string
   password_confirmation: string
