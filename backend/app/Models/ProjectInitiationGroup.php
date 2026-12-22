@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ProjectInitiationGroup extends Model
+{
+    use HasUuids;
+
+    protected $fillable = [
+        'submitted_by',
+        'client_name',
+        'client_email',
+        'client_phone',
+        'project_type',
+        'project_description',
+        'location',
+        'country_code',
+    ];
+
+    /**
+     * User who submitted the original request.
+     */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    /**
+     * Company-specific initiation records belonging to this request.
+     */
+    public function initiations(): HasMany
+    {
+        return $this->hasMany(ProjectInitiation::class, 'submission_group_id');
+    }
+}
