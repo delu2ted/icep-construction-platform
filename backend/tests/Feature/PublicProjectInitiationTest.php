@@ -1,4 +1,3 @@
-```php
 <?php
 
 namespace Tests\Feature;
@@ -231,4 +230,75 @@ class PublicProjectInitiationTest extends TestCase
 
     public function test_company_that_disabled_requests_cannot_receive_request(): void
     {
-        $company
+        $company = $this->createEligibleCompany([
+            'accepts_client_project_requests' => false,
+        ]);
+
+        $response = $this->postJson(
+            '/api/v1/public/project-initiations',
+            $this->requestData([
+                'company_ids' => [$company->id],
+            ])
+        );
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('company_ids');
+
+        $this->assertDatabaseCount('project_initiation_groups', 0);
+    }
+
+    public function test_invalid_company_id_is_rejected(): void
+    {
+        $response = $this->postJson(
+            '/api/v1/public/project-initiations',
+            $this->requestData([
+                'company_ids' => [
+                    '00000000-0000-0000-0000-000000000000',
+                ],
+            ])
+        );
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('company_ids');
+
+        $this->assertDatabaseCount('project_initiation_groups', 0);
+    }
+
+    public function test_duplicate_company_ids_are_rejected_by_request_validation(): void
+    {
+        $company = $this->createEligibleCompany();
+
+        $response = $this->postJson(
+            '/api/v1/public/project-initiations',
+            $this->requestData([
+                'company_ids' => [$company->id, $company->id],
+            ])
+        );
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('company_ids.1');
+
+        $this->assertDatabaseCount('project_initiation_groups', 0);
+    }
+
+    public function test_submission_response_does_not_expose_private_company_information(): void
+    {
+        $company = $this->createEligibleCompany([
+            'legal_name' => 'Private Legal Name Ltd',
+            'registration_number' => '123456789',
+            'contact_email' => 'private@example.com',
+        ]);
+
+        $response = $this->postJson(
+            '/api/v1/public/project-initiations',
+            $this->requestData([
+                'company_ids' => [$company->id],
+            ])
+        );
+
+        $response->assertCreated()
+            ->assertJsonMissingPath('data.submissions.0.company.legal_name')
+            ->assertJsonMissingPath('data.submissions.0.company.registration_number')
+            ->assertJsonMissingPath('data.submissions.0.company.contact_email');
+    }
+}
