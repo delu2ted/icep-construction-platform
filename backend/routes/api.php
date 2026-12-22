@@ -199,4 +199,9 @@ Route::prefix('v1')->group(function () {
 
     });
 
+    // Public company discovery
+        Route::get('/public/companies', [PublicCompanyController::class, 'index'])
+            ->middleware('throttle:30,1')
+            ->name('api.v1.public.companies.index');
+
 });
