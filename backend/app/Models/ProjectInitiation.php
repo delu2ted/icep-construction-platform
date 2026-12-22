@@ -82,4 +82,11 @@ class ProjectInitiation extends Model
     {
         return $this->belongsTo(ProjectInitiationGroup::class, 'submission_group_id');
     }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    
 }
