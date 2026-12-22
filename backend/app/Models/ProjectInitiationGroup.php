@@ -20,7 +20,18 @@ class ProjectInitiationGroup extends Model
         'project_description',
         'location',
         'country_code',
+        'tracking_token_hash',
+        'tracking_token_expires_at',
+        'tracking_token_revoked_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tracking_token_expires_at' => 'datetime',
+            'tracking_token_revoked_at' => 'datetime',
+        ];
+    }
 
     /**
      * User who submitted the original request.
@@ -36,5 +47,16 @@ class ProjectInitiationGroup extends Model
     public function initiations(): HasMany
     {
         return $this->hasMany(ProjectInitiation::class, 'submission_group_id');
+    }
+
+    /**
+     * Determine whether guest tracking access is valid.
+     */
+    public function hasValidTrackingAccess(): bool
+    {
+        return $this->tracking_token_hash !== null
+            && $this->tracking_token_revoked_at === null
+            && $this->tracking_token_expires_at !== null
+            && $this->tracking_token_expires_at->isFuture();
     }
 }
