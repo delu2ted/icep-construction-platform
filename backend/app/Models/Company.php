@@ -68,4 +68,10 @@ class Company extends Model
         return $this->hasMany(ProjectInitiation::class);
     }
         
+    protected function casts(): array
+    {
+        return [
+            'accepts_client_project_requests' => 'boolean',
+        ];
+    }
 }
