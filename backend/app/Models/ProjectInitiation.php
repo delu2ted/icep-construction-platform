@@ -47,6 +47,7 @@ class ProjectInitiation extends Model
         'converted_project_id',
         'reviewed_at',
         'converted_at',
+        'submission_group_id',
     ];
 
     protected function casts(): array
