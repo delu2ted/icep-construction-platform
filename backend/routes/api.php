@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\V1\ContextController;
 use App\Http\Controllers\Api\V1\CompanyMemberController;
 use App\Http\Controllers\Api\V1\ModuleController;
-
+use App\Http\Controllers\Api\V1\PublicCompanyController;
 
 Route::prefix('v1')->group(function () {
 
