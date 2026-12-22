@@ -114,4 +114,10 @@ class User extends Authenticatable
         return $this->hasMany(ProjectInitiation::class, 'assigned_to');
     }
     
+    public function submittedProjectInitiationGroups(): HasMany
+    {
+        return $this->hasMany(ProjectInitiationGroup::class, 'submitted_by');
+    }
+
+    
 }
