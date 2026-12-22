@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\V1\ContextController;
 use App\Http\Controllers\Api\V1\CompanyMemberController;
 use App\Http\Controllers\Api\V1\ModuleController;
 use App\Http\Controllers\Api\V1\PublicCompanyController;
+use App\Http\Controllers\Api\V1\PublicProjectInitiationController;
+
 
 Route::prefix('v1')->group(function () {
 
