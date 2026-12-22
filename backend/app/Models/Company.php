@@ -27,6 +27,7 @@ class Company extends Model
         'website',
         'status',
         'created_by',
+        'accepts_client_project_requests',
     ];
 
     public function creator(): BelongsTo
