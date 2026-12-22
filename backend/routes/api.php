@@ -206,4 +206,12 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:30,1')
             ->name('api.v1.public.companies.index');
 
+    // Public project initiation submission
+        Route::post(
+            '/public/project-initiations',
+            [PublicProjectInitiationController::class, 'store']
+        )
+            ->middleware('throttle:5,1')
+            ->name('api.v1.public.project-initiations.store');
+
 });
